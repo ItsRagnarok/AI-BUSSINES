@@ -1,4 +1,5 @@
 import { embedQuery, toPgVector } from "./embeddings";
+import { EVIDENCE_LABELS, shortCitation, type SourceRow } from "./sources";
 import { db } from "./supabase";
 
 export interface RetrievedChunk {
@@ -9,6 +10,10 @@ export interface RetrievedChunk {
   content: string;
   specialist: string;
   score: number;
+  category?: string | null;
+  layer?: string | null; // 'expert' | 'upload' | null (= fundamente)
+  source_keys?: string[];
+  citations?: SourceRow[]; // sursele originale citate în fragment
 }
 
 export interface MemoryItem {
@@ -53,7 +58,24 @@ export async function searchLibrary(
       else best.set(chunk.id, { ...chunk });
     }
   }
-  return [...best.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+  const top = [...best.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+  await attachCitations(top);
+  return top;
+}
+
+// Adaugă metadatele surselor originale citate în fiecare fragment.
+async function attachCitations(chunks: RetrievedChunk[]): Promise<void> {
+  const keys = [...new Set(chunks.flatMap((c) => c.source_keys ?? []))];
+  if (keys.length === 0) return;
+  const { data, error } = await db()
+    .from("sources")
+    .select("key, authors, year, title, venue, kind, evidence, status, url, doi, finding, caveats, verification_url")
+    .in("key", keys);
+  if (error) throw error;
+  const byKey = new Map((data as SourceRow[]).map((s) => [s.key, s]));
+  for (const c of chunks) {
+    c.citations = (c.source_keys ?? []).map((k) => byKey.get(k)).filter((s): s is SourceRow => Boolean(s));
+  }
 }
 
 // Memoria de bază, mereu inclusă: profil, obiective, decizii/experimente
@@ -98,13 +120,29 @@ function escapeXml(text: string): string {
   return text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function escapeAttr(text: string): string {
+  return escapeXml(text).replace(/"/g, "&quot;");
+}
+
+// O sursă originală, pe un rând: cheie, autori, titlu, nivel de încredere, rezerve.
+export function formatCitation(s: SourceRow): string {
+  const status = s.status === "contestat" ? " · CONTESTAT" : s.status === "retras" ? " · RETRAS (doar ca avertisment)" : "";
+  const venue = s.venue ? `, ${s.venue}` : "";
+  const caveat = s.caveats ? ` Rezerve: ${s.caveats}` : "";
+  return `[@${s.key}] ${shortCitation(s)}. „${s.title}”${venue}. Nivel ${s.evidence} (${EVIDENCE_LABELS[s.evidence] ?? ""})${status}.${caveat}`;
+}
+
 export function formatLibrary(chunks: RetrievedChunk[]): string {
   if (chunks.length === 0) return "<biblioteca>(niciun fragment relevant găsit)</biblioteca>";
   const items = chunks
-    .map(
-      (c, i) =>
-        `<fragment nr="${i + 1}" sursa="${escapeXml(c.document_title)}" sectiune="${escapeXml(c.heading ?? "")}" expert="${c.specialist}">\n${escapeXml(c.content)}\n</fragment>`,
-    )
+    .map((c, i) => {
+      const strat = c.layer === "expert" ? "expert" : c.layer === "upload" ? "document încărcat" : "fundamente";
+      const cites =
+        c.citations && c.citations.length > 0
+          ? `\n<surse_originale>\n${c.citations.map((s) => escapeXml(formatCitation(s))).join("\n")}\n</surse_originale>`
+          : "";
+      return `<fragment nr="${i + 1}" document="${escapeAttr(c.document_title)}" sectiune="${escapeAttr(c.heading ?? "")}" expert="${c.specialist}" strat="${strat}">\n${escapeXml(c.content)}${cites}\n</fragment>`;
+    })
     .join("\n");
   return `<biblioteca>\n${items}\n</biblioteca>`;
 }
@@ -115,7 +153,9 @@ export function formatMemory(items: MemoryItem[]): string {
   const sorted = [...items].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
   const lines = sorted.map((m) => {
     const status = m.status === "deschis" ? " [ÎN AȘTEPTARE]" : "";
-    const due = m.due_date ? ` (termen: ${m.due_date})` : "";
+    const today = new Date().toISOString().slice(0, 10);
+    const overdue = m.due_date && m.due_date < today && m.status === "deschis" ? " [TERMEN DEPĂȘIT]" : "";
+    const due = m.due_date ? ` (termen: ${m.due_date})${overdue}` : "";
     return `- [${m.kind}]${status}${due} ${escapeXml(m.title)} (${m.created_at.slice(0, 10)}): ${escapeXml(m.content)}`;
   });
   return `<memorie>\n${lines.join("\n")}\n</memorie>`;

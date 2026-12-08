@@ -48,6 +48,14 @@ const FOLLOW_UPS = [
   { label: "🧮 Verifică cifrele", prompt: "Verifică cifrele din planul de mai sus cu calculatoarele: unit economics, break-even și funnel-ul invers. Arată-mi ipotezele și scenariile pesimist/realist/optimist." },
 ];
 
+// Culoarea etichetei după nivelul de încredere al sursei originale.
+const EVIDENCE_STYLE: Record<string, string> = {
+  A: "border-emerald-400/40 bg-emerald-500/10 text-emerald-200",
+  B: "border-sky-400/40 bg-sky-500/10 text-sky-200",
+  C: "border-amber-400/40 bg-amber-500/10 text-amber-200",
+  D: "border-line bg-ink/40 text-muted",
+};
+
 function toUi(m: StoredMessage): UiMessage {
   return {
     key: String(m.id),
@@ -475,10 +483,28 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
                 {m.sources?.map((s, i) => (
                   <li key={i} className="rounded-lg border border-line bg-ink/40 p-2">
                     <div className="text-[#d4d5ef]">
+                      {s.layer === "expert" ? "🎓 " : ""}
                       {SPECIALIST_META[s.specialist]?.emoji} {s.title}
                       {s.heading ? ` — ${s.heading}` : ""}
                     </div>
                     <div className="mt-1 line-clamp-2">{s.excerpt}</div>
+                    {s.citations && s.citations.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {s.citations.map((c) => (
+                          <a
+                            key={c.key}
+                            href={c.url ?? undefined}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`${c.title} — nivel ${c.evidence}${c.status !== "ok" ? ` (${c.status})` : ""}`}
+                            className={`rounded-md border px-1.5 py-0.5 text-[11px] ${EVIDENCE_STYLE[c.evidence] ?? "border-line"} ${c.status === "retras" ? "line-through decoration-rose-400/70" : ""}`}
+                          >
+                            {c.status === "contestat" ? "⚠ " : ""}
+                            {c.evidence} · {c.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </li>
                 ))}
                 {m.webSources?.map((w) => (

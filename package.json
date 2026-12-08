@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "ingest": "tsx scripts/ingest.ts"
+    "ingest": "tsx scripts/ingest.ts",
+    "check:kb": "tsx scripts/check-kb.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

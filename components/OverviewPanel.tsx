@@ -80,6 +80,12 @@ export function OverviewPanel({
             </Link>
           ))}
         </div>
+        {(s?.expertModules ?? 0) > 0 && (
+          <div className="mt-2 flex items-center justify-between rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs">
+            <span className="text-[#dcd8ff]">🎓 {s?.expertModules} module expert</span>
+            <span className="text-muted">{s?.sources ?? 0} surse verificate</span>
+          </div>
+        )}
       </section>
 
       <section className="card p-4">
@@ -91,6 +97,7 @@ export function OverviewPanel({
         <ul className="flex flex-col gap-2 text-sm">
           <Tool on label="Căutare web" />
           <Tool on label="Calcul financiar" />
+          <Tool on label="Motor de decizie" />
           <Tool on label="Memorie de business" />
           <Tool on label="Avocatul diavolului" />
           <Tool on={Boolean(overview?.tools.semanticSearch)} label="Căutare semantică" hint="necesită VOYAGE_API_KEY" />

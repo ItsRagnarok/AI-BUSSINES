@@ -6,6 +6,7 @@ import { routeMessage } from "@/lib/router";
 import { SPECIALISTS, isSpecialistId, type SpecialistId } from "@/lib/specialists";
 import { db } from "@/lib/supabase";
 import { TOOL_LABELS, WEB_SEARCH_TOOL, clientTools, runTool } from "@/lib/tools";
+import { shortCitation } from "@/lib/sources";
 import type { ChatEvent, ChatRequest, SourceRef, WebSourceRef } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -101,7 +102,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
   // 2. RAG: bibliotecă + memorie, în paralel.
   emit({ type: "status", message: "Caut în bibliotecă și în memorie…" });
   const [chunks, coreMemory, relatedMemory] = await Promise.all([
-    searchLibrary(route.search_queries, board ? null : specialists, 8),
+    searchLibrary(route.search_queries, board ? null : specialists, 10),
     loadCoreMemory(),
     searchMemories(route.search_queries, 6),
   ]);
@@ -112,7 +113,16 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
     title: c.document_title,
     heading: c.heading,
     specialist: c.specialist,
-    excerpt: c.content.slice(0, 280),
+    excerpt: c.content.replace(/\s*\[@[a-z0-9-]+\]/g, "").slice(0, 280),
+    layer: c.layer ?? null,
+    citations: (c.citations ?? []).map((s) => ({
+      key: s.key,
+      label: shortCitation(s),
+      title: s.title,
+      evidence: s.evidence,
+      status: s.status,
+      url: s.doi ? `https://doi.org/${s.doi}` : s.url,
+    })),
   }));
   emit({ type: "sources", sources });
 

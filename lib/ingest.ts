@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { chunkDocument } from "./chunking";
 import { embedDocuments, embeddingsEnabled, toPgVector } from "./embeddings";
+import { extractCitations } from "./sources";
 import { db } from "./supabase";
 
 export interface IngestInput {
@@ -9,6 +10,21 @@ export interface IngestInput {
   specialist: string;
   tags?: string[];
   body: string; // text / markdown, fără frontmatter
+  // Biblioteca expert (opționale; documentele de bază nu le au):
+  category?: string; // modulul, ex. "negotiation-science"
+  layer?: "expert" | "upload";
+  domains?: string[]; // toți experții care folosesc documentul
+  knownSources?: Set<string>; // dacă e dat, citările [@cheie] trebuie să existe aici
+}
+
+// Același checksum ca înainte pentru documentele fără metadate noi, ca biblioteca
+// deja importată să rămână „neschimbată” și să nu fie reprocesată.
+export function documentChecksum(input: Pick<IngestInput, "title" | "specialist" | "body" | "category" | "layer" | "domains">): string {
+  let payload = `${input.title}\n${input.specialist}\n${input.body}`;
+  if (input.category || input.layer || (input.domains && input.domains.length > 0)) {
+    payload += `\n${JSON.stringify({ category: input.category ?? null, layer: input.layer ?? null, domains: input.domains ?? [] })}`;
+  }
+  return createHash("sha256").update(payload).digest("hex");
 }
 
 export interface IngestResult {
@@ -22,7 +38,11 @@ export interface IngestResult {
 // conținut, nu face nimic; dacă s-a schimbat, înlocuiește fragmentele.
 export async function ingestDocument(input: IngestInput): Promise<IngestResult> {
   const supabase = db();
-  const checksum = createHash("sha256").update(`${input.title}\n${input.specialist}\n${input.body}`).digest("hex");
+  const checksum = documentChecksum(input);
+  if (input.knownSources) {
+    const missing = extractCitations(input.body).filter((k) => !input.knownSources!.has(k));
+    if (missing.length > 0) throw new Error(`Citări fără sursă în ${input.source}: ${missing.join(", ")}`);
+  }
 
   const { data: existing, error: findErr } = await supabase
     .from("documents")
@@ -63,6 +83,9 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     checksum,
     char_count: input.body.length,
     chunk_count: chunks.length,
+    ...(input.category || input.layer || input.domains
+      ? { category: input.category ?? null, layer: input.layer ?? null, domains: input.domains ?? [] }
+      : {}),
     updated_at: new Date().toISOString(),
   };
 
@@ -86,6 +109,8 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     content: c.content,
     specialist: input.specialist,
     embedding: toPgVector(embeddings[i]),
+    ...(input.domains ? { domains: input.domains } : {}),
+    source_keys: extractCitations(c.content),
   }));
   for (let i = 0; i < rows.length; i += 200) {
     const { error } = await supabase.from("chunks").insert(rows.slice(i, i + 200));

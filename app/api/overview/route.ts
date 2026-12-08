@@ -14,8 +14,8 @@ function modelLabel(id: string): string {
 // Date reale pentru panoul lateral: nimic inventat, doar ce există în baza de date.
 export async function GET() {
   const supabase = db();
-  const [docs, open, goals, conversations, memoriesCount] = await Promise.all([
-    supabase.from("documents").select("specialist, chunk_count"),
+  const [docs, open, goals, conversations, memoriesCount, sourcesCount] = await Promise.all([
+    supabase.from("documents").select("specialist, chunk_count, layer"),
     supabase
       .from("memories")
       .select("id, kind, title, due_date, created_at")
@@ -25,15 +25,18 @@ export async function GET() {
     supabase.from("memories").select("id, title, due_date").eq("kind", "obiectiv").order("created_at", { ascending: false }).limit(3),
     supabase.from("conversations").select("id", { count: "exact", head: true }),
     supabase.from("memories").select("id", { count: "exact", head: true }),
+    supabase.from("sources").select("key", { count: "exact", head: true }),
   ]);
-  const firstError = [docs, open, goals, conversations, memoriesCount].find((r) => r.error)?.error;
+  const firstError = [docs, open, goals, conversations, memoriesCount, sourcesCount].find((r) => r.error)?.error;
   if (firstError) return Response.json({ error: firstError.message }, { status: 500 });
 
   const categories: Record<string, number> = {};
   let chunks = 0;
+  let expertModules = 0;
   for (const d of docs.data ?? []) {
     categories[d.specialist] = (categories[d.specialist] ?? 0) + 1;
     chunks += d.chunk_count;
+    if (d.layer === "expert") expertModules++;
   }
 
   return Response.json({
@@ -44,6 +47,8 @@ export async function GET() {
       openItems: open.data?.length ?? 0,
       conversations: conversations.count ?? 0,
       memories: memoriesCount.count ?? 0,
+      expertModules,
+      sources: sourcesCount.count ?? 0,
     },
     categories,
     openItems: open.data ?? [],

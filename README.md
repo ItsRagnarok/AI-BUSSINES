@@ -33,7 +33,7 @@ Moduri din interfață: **Avocatul diavolului** (pornit/oprit), **Board meeting*
 ### 1. Supabase
 
 1. Creează un proiect pe [supabase.com](https://supabase.com).
-2. În **SQL Editor**, rulează tot fișierul `supabase/migrations/0001_init.sql`.
+2. În **SQL Editor**, rulează în ordine `supabase/migrations/0001_init.sql` și `0002_expert_library.sql`.
 3. Din **Project Settings → API** iei `URL` și cheia `service_role`.
 
 ### 2. Variabile de mediu
@@ -72,6 +72,21 @@ tags: [a, b]
 ---
 ```
 
+### Biblioteca expert (nivelul 2)
+
+`knowledge/expert/*.md`: module aprofundate pe 15 domenii (psihologia vânzărilor, negociere, pricing, decizii, SaaS etc.), construite din cercetare: studii academice, HBR / MIT SMR, rapoarte de consultanță și studii de caz. Regulile sunt în [`docs/standard-biblioteca-expert.md`](docs/standard-biblioteca-expert.md):
+
+- fiecare afirmație importantă are sursa originală, citată cu `[@cheie]`, și un nivel de încredere: **A** (dovadă solidă), **B** (un studiu peer-reviewed), **C** (cercetare din industrie), **D** (experiență practică / opinie);
+- sursele sunt în `knowledge/sources/*.json`, verificate (autori, an, publicație, rezultat), cu rezervele și replicările eșuate notate;
+- fiecare fragment își păstrează cheile surselor (`chunks.source_keys`), deci răspunsul poate cita studiul original și nivelul lui;
+- documentele au `category` (modulul) și `domains` (toți experții care îl folosesc).
+
+```bash
+npm run check:kb                       # validează: citări fără sursă, surse neverificate, duplicări
+npm run ingest                         # importă sursele și modulele (fundamentele rămân neschimbate)
+npx tsx scripts/gen-seed-sql.ts out/   # alternativ: SQL pentru Supabase SQL Editor
+```
+
 Poți adăuga documente:
 - ca fișiere `.md` în `knowledge/`, urmate de `npm run ingest`;
 - din aplicație (**Bibliotecă**): PDF, `.md`, `.txt` sau text lipit. PDF-urile sunt citite în browser, iar pe server ajunge doar textul.
@@ -81,6 +96,12 @@ Poți adăuga documente:
 ## Memoria de business
 
 Pagina **Memorie**: profilul afacerilor, obiective, decizii, experimente (cu rezultate), lecții (din cărți, interviuri, greșeli). Profilul, obiectivele, ce e fixat și tot ce e **în așteptare** intră în fiecare răspuns. Restul e căutat după relevanță. Advisorul semnalează deciziile în așteptare legate de subiect și propune cum să le deblochezi.
+
+**Jurnal de decizii:** la deciziile și experimentele importante, advisorul salvează și predicția măsurabilă, încrederea (%) și data de revizuire. La termen, întreabă ce s-a întâmplat și notează lecția.
+
+## Motorul de decizie
+
+Pe lângă calculatoarele financiare, advisorul are unelte deterministe pentru decizii: `matrice_decizie` (alternative × criterii ponderate, cu test de robustețe: ce schimbare de pondere răstoarnă decizia), `valoare_asteptata` (scenarii, probabilitate de pierdere, risc de ruină), `impact_schimbare_pret` (volumul necesar la reduceri/scumpiri) și `dimensiune_piata` (TAM/SAM/SOM de jos în sus). Promptul îl obligă să compare alternative, să-și arate dovezile și să spună când informația nu ajunge pentru o concluzie.
 
 ## Securitate
 

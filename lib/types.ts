@@ -11,11 +11,22 @@ export interface ChatRequest {
   specialists?: string[];
 }
 
+export interface CitationRef {
+  key: string;
+  label: string; // ex. „Kahneman & Tversky (1979)”
+  title: string;
+  evidence: string; // A | B | C | D
+  status: string; // ok | contestat | retras
+  url: string | null;
+}
+
 export interface SourceRef {
   title: string;
   heading: string | null;
   specialist: string;
   excerpt: string;
+  layer?: string | null;
+  citations?: CitationRef[];
 }
 
 export interface WebSourceRef {

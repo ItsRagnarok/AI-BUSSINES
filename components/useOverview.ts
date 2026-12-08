@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export interface Overview {
   model: string;
-  stats: { documents: number; chunks: number; openItems: number; conversations: number; memories: number };
+  stats: { documents: number; chunks: number; openItems: number; conversations: number; memories: number; expertModules?: number; sources?: number };
   categories: Record<string, number>;
   openItems: { id: string; kind: string; title: string; due_date: string | null; created_at: string }[];
   goals: { id: string; title: string; due_date: string | null }[];

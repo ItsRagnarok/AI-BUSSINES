@@ -1,5 +1,15 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
+import {
+  DecisionMatrixInput,
+  ExpectedValueInput,
+  MarketSizeInput,
+  PriceChangeInput,
+  decisionMatrix,
+  expectedValue,
+  marketSize,
+  priceChange,
+} from "./decision-tools";
 import { formatLibrary, searchLibrary } from "./retrieval";
 import { SPECIALIST_IDS } from "./specialists";
 import { db } from "./supabase";
@@ -51,6 +61,13 @@ const MemoryInput = z.strictObject({
   titlu: z.string().describe("Titlu scurt"),
   continut: z.string().describe("Conținutul factual: ce, de ce, cifre, rezultat"),
   in_asteptare: z.boolean().describe("true dacă e o decizie/experiment încă deschis care trebuie urmărit"),
+  predictie: z.string().optional().describe("Jurnal de decizii: ce rezultat măsurabil aștepți (ex. '8 clienți noi în 60 de zile')"),
+  incredere_pct: z.number().min(0).max(100).optional().describe("Cât de sigur e utilizatorul/consilierul că predicția se va adeveri, în %"),
+  data_revizuire: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .describe("Data (AAAA-LL-ZZ) la care se verifică rezultatul sau se ia decizia amânată"),
 });
 
 const SearchInput = z.strictObject({
@@ -161,6 +178,46 @@ const defs: ToolDef[] = [
   },
   {
     tool: {
+      name: "matrice_decizie",
+      description:
+        "Compară 2–8 alternative pe criterii ponderate (scoruri 0–10, mai mare = mai bine) și testează dacă decizia rezistă la schimbarea ponderilor. Folosește-l ori de câte ori recomanzi o opțiune dintre mai multe (modele de business, canale, oferte, angajări). Include și varianta „status quo” când e relevantă.",
+      input_schema: schema(DecisionMatrixInput),
+    },
+    input: DecisionMatrixInput,
+    run: async (i: z.infer<typeof DecisionMatrixInput>) => JSON.stringify(decisionMatrix(i)),
+  },
+  {
+    tool: {
+      name: "valoare_asteptata",
+      description:
+        "Calculează valoarea așteptată, dispersia, probabilitatea de pierdere și riscul de ruină pentru opțiuni cu scenarii (pesimist/realist/optimist cu probabilități). Folosește-l pentru pariuri incerte: lansări, investiții, angajări, campanii mari.",
+      input_schema: schema(ExpectedValueInput),
+    },
+    input: ExpectedValueInput,
+    run: async (i: z.infer<typeof ExpectedValueInput>) => JSON.stringify(expectedValue(i)),
+  },
+  {
+    tool: {
+      name: "impact_schimbare_pret",
+      description:
+        "Calculează cât volum trebuie câștigat (la reducere) sau cât volum poți pierde (la scumpire) ca să rămâi la aceeași contribuție, plus scenarii de volum. Folosește-l pentru orice discuție despre reduceri, scumpiri sau prețuri promoționale.",
+      input_schema: schema(PriceChangeInput),
+    },
+    input: PriceChangeInput,
+    run: async (i: z.infer<typeof PriceChangeInput>) => JSON.stringify(priceChange(i)),
+  },
+  {
+    tool: {
+      name: "dimensiune_piata",
+      description:
+        "Estimează piața de jos în sus (TAM/SAM/SOM) pe segmente: număr de clienți × venit anual × procent adresabil × procent câștigabil, și o compară cu ținta de venit. Folosește-l când evaluezi o oportunitate sau un obiectiv de venit.",
+      input_schema: schema(MarketSizeInput),
+    },
+    input: MarketSizeInput,
+    run: async (i: z.infer<typeof MarketSizeInput>) => JSON.stringify(marketSize(i)),
+  },
+  {
+    tool: {
       name: "salveaza_in_memorie",
       description:
         "Salvează în memoria de business: profilul afacerii, o decizie, un experiment (cu rezultatul), o lecție, un obiectiv sau un fapt important. Folosește când utilizatorul ia o decizie, stabilește un obiectiv, raportează un rezultat sau spune ceva ce trebuie reținut pe termen lung.",
@@ -168,9 +225,19 @@ const defs: ToolDef[] = [
     },
     input: MemoryInput,
     run: async (i: z.infer<typeof MemoryInput>) => {
+      const jurnal = i.predictie
+        ? `\nPredicție: ${i.predictie}${i.incredere_pct !== undefined ? ` (încredere ${i.incredere_pct}%)` : ""}`
+        : "";
       const { error } = await db()
         .from("memories")
-        .insert({ kind: i.tip, title: i.titlu, content: i.continut, status: i.in_asteptare ? "deschis" : "inchis", source: "ai" });
+        .insert({
+          kind: i.tip,
+          title: i.titlu,
+          content: i.continut + jurnal,
+          status: i.in_asteptare ? "deschis" : "inchis",
+          due_date: i.data_revizuire ?? null,
+          source: "ai",
+        });
       if (error) throw new Error(error.message);
       return JSON.stringify({ salvat: true });
     },
@@ -195,6 +262,10 @@ export const TOOL_LABELS: Record<string, string> = {
   calcul_break_even: "Calculez pragul de rentabilitate",
   calcul_ecommerce_comanda: "Calculez profitul pe comandă",
   calcul_funnel_invers: "Calculez funnel-ul",
+  matrice_decizie: "Compar alternativele",
+  valoare_asteptata: "Calculez scenariile și riscul",
+  impact_schimbare_pret: "Calculez impactul prețului",
+  dimensiune_piata: "Estimez dimensiunea pieței",
   salveaza_in_memorie: "Salvez în memorie",
   cauta_in_biblioteca: "Caut în bibliotecă",
   web_search: "Caut pe internet",

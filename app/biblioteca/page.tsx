@@ -11,6 +11,8 @@ interface Doc {
   specialist: string;
   char_count: number;
   chunk_count: number;
+  category?: string | null;
+  layer?: string | null;
   updated_at: string;
 }
 
@@ -79,7 +81,8 @@ export default function LibraryPage() {
     load();
   }
 
-  const shown = filter === "toate" ? docs : docs.filter((d) => d.specialist === filter);
+  const shown =
+    filter === "toate" ? docs : filter === "expert" ? docs.filter((d) => d.layer === "expert") : docs.filter((d) => d.specialist === filter);
   const totalChunks = docs.reduce((a, d) => a + d.chunk_count, 0);
 
   return (
@@ -139,13 +142,13 @@ export default function LibraryPage() {
           </form>
 
           <div className="mt-6 flex flex-wrap gap-1.5 text-xs">
-            {["toate", ...CATEGORIES].map((c) => (
+            {["toate", "expert", ...CATEGORIES].map((c) => (
               <button
                 key={c}
                 onClick={() => setFilter(c)}
                 className={`rounded-full border px-3 py-1 ${filter === c ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted"}`}
               >
-                {c === "toate" ? "Toate" : `${SPECIALIST_META[c].emoji} ${SPECIALIST_META[c].name}`}
+                {c === "toate" ? "Toate" : c === "expert" ? "🎓 Module expert" : `${SPECIALIST_META[c].emoji} ${SPECIALIST_META[c].name}`}
               </button>
             ))}
           </div>
@@ -156,7 +159,10 @@ export default function LibraryPage() {
               <li key={d.id} className="flex items-center gap-3 p-3">
                 <span className="text-lg">{SPECIALIST_META[d.specialist]?.emoji ?? "📄"}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm">{d.title}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm">{d.title}</span>
+                    {d.layer === "expert" && <span className="shrink-0 rounded bg-accent/20 px-1.5 py-0.5 text-[10px] text-accent-2">expert</span>}
+                  </div>
                   <div className="truncate text-xs text-muted">
                     {d.source} · {d.chunk_count} fragmente · {Math.round(d.char_count / 1000)}k caractere
                   </div>

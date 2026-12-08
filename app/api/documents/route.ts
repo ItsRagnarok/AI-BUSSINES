@@ -8,7 +8,7 @@ export const maxDuration = 300;
 export async function GET() {
   const { data, error } = await db()
     .from("documents")
-    .select("id, title, source, specialist, tags, char_count, chunk_count, created_at, updated_at")
+    .select("id, title, source, specialist, tags, char_count, chunk_count, category, layer, created_at, updated_at")
     .order("updated_at", { ascending: false });
   if (error) return Response.json({ error: error.message }, { status: 500 });
   return Response.json({ documents: data });
@@ -34,6 +34,7 @@ export async function POST(request: Request) {
       source: `upload:${body?.filename || title}`,
       specialist,
       body: text,
+      layer: "upload",
     });
     return Response.json(result);
   } catch (err) {
