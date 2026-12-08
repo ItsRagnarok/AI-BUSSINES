@@ -1,0 +1,58 @@
+import { config } from "@/lib/config";
+import { embeddingsEnabled } from "@/lib/embeddings";
+import { db } from "@/lib/supabase";
+
+export const runtime = "nodejs";
+
+function modelLabel(id: string): string {
+  const m = id.match(/^claude-(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d+))?$/);
+  if (!m) return id;
+  const family = m[1][0].toUpperCase() + m[1].slice(1);
+  return `Claude ${family} ${m[2]}${m[3] ? `.${m[3]}` : ""}`;
+}
+
+// Date reale pentru panoul lateral: nimic inventat, doar ce există în baza de date.
+export async function GET() {
+  const supabase = db();
+  const [docs, open, goals, conversations, memoriesCount] = await Promise.all([
+    supabase.from("documents").select("specialist, chunk_count"),
+    supabase
+      .from("memories")
+      .select("id, kind, title, due_date, created_at")
+      .eq("status", "deschis")
+      .order("created_at", { ascending: false })
+      .limit(6),
+    supabase.from("memories").select("id, title, due_date").eq("kind", "obiectiv").order("created_at", { ascending: false }).limit(3),
+    supabase.from("conversations").select("id", { count: "exact", head: true }),
+    supabase.from("memories").select("id", { count: "exact", head: true }),
+  ]);
+  const firstError = [docs, open, goals, conversations, memoriesCount].find((r) => r.error)?.error;
+  if (firstError) return Response.json({ error: firstError.message }, { status: 500 });
+
+  const categories: Record<string, number> = {};
+  let chunks = 0;
+  for (const d of docs.data ?? []) {
+    categories[d.specialist] = (categories[d.specialist] ?? 0) + 1;
+    chunks += d.chunk_count;
+  }
+
+  return Response.json({
+    model: modelLabel(config.model),
+    stats: {
+      documents: docs.data?.length ?? 0,
+      chunks,
+      openItems: open.data?.length ?? 0,
+      conversations: conversations.count ?? 0,
+      memories: memoriesCount.count ?? 0,
+    },
+    categories,
+    openItems: open.data ?? [],
+    goals: goals.data ?? [],
+    tools: {
+      semanticSearch: embeddingsEnabled(),
+      webSearch: true,
+      calculators: true,
+      memory: true,
+    },
+  });
+}

@@ -98,7 +98,7 @@ export default function MemoryPage() {
                   type="button"
                   key={k}
                   onClick={() => setKind(k)}
-                  className={`rounded-full border px-3 py-1 text-xs ${kind === k ? "border-accent/60 bg-accent/15 text-accent" : "border-line text-muted"}`}
+                  className={`rounded-full border px-3 py-1 text-xs ${kind === k ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted"}`}
                 >
                   {label}
                 </button>
@@ -123,7 +123,7 @@ export default function MemoryPage() {
                   <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> În așteptare (de urmărit / deblocat)
                 </label>
               )}
-              <button disabled={!title.trim() || !content.trim()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40">
+              <button disabled={!title.trim() || !content.trim()} className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold">
                 Salvează
               </button>
               {error && <span className="text-sm text-red-300">{error}</span>}
@@ -135,7 +135,7 @@ export default function MemoryPage() {
               <button
                 key={k}
                 onClick={() => setFilter(k)}
-                className={`rounded-full border px-3 py-1 ${filter === k ? "border-accent/60 bg-accent/15 text-accent" : "border-line text-muted"}`}
+                className={`rounded-full border px-3 py-1 ${filter === k ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted"}`}
               >
                 {label}
               </button>
@@ -148,7 +148,7 @@ export default function MemoryPage() {
               <li key={m.id} className="rounded-xl border border-line bg-panel p-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span className="rounded bg-panel-2 px-2 py-0.5 text-[#cfd7e6]">{MEMORY_KINDS[m.kind] ?? m.kind}</span>
-                  {m.status === "deschis" && <span className="rounded bg-accent/20 px-2 py-0.5 text-accent">în așteptare</span>}
+                  {m.status === "deschis" && <span className="rounded bg-accent/25 px-2 py-0.5 text-accent-2">în așteptare</span>}
                   {m.pinned && <span>📌</span>}
                   {m.source === "ai" && <span title="Salvat de advisor">🤖</span>}
                   <span>{m.created_at.slice(0, 10)}</span>

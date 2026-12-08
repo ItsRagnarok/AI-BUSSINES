@@ -34,7 +34,7 @@ export default function LoginPage() {
           placeholder="Parolă"
           className="mt-6 w-full rounded-lg border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent-2"
         />
-        <button disabled={busy || !password} className="mt-3 w-full rounded-lg bg-accent py-2 text-sm font-semibold text-ink disabled:opacity-40">
+        <button disabled={busy || !password} className="btn-primary mt-3 w-full rounded-lg py-2 text-sm font-semibold">
           {busy ? "Se verifică…" : "Intră"}
         </button>
         {error && <p className="mt-3 text-sm text-red-300">{error}</p>}

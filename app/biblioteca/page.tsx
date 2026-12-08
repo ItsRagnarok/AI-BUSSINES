@@ -128,7 +128,7 @@ export default function LibraryPage() {
               </select>
             </div>
             <div className="flex items-center gap-3">
-              <button disabled={busy || (!file && !pasted.trim())} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40">
+              <button disabled={busy || (!file && !pasted.trim())} className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold">
                 {busy ? "Se indexează…" : "Adaugă în bibliotecă"}
               </button>
               {status && (
@@ -143,7 +143,7 @@ export default function LibraryPage() {
               <button
                 key={c}
                 onClick={() => setFilter(c)}
-                className={`rounded-full border px-3 py-1 ${filter === c ? "border-accent/60 bg-accent/15 text-accent" : "border-line text-muted"}`}
+                className={`rounded-full border px-3 py-1 ${filter === c ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted"}`}
               >
                 {c === "toate" ? "Toate" : `${SPECIALIST_META[c].emoji} ${SPECIALIST_META[c].name}`}
               </button>

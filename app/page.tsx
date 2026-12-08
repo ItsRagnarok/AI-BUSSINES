@@ -2,8 +2,13 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { IconSend } from "@/components/Icons";
+import { Logo, Mountains } from "@/components/Logo";
 import { Markdown } from "@/components/Markdown";
+import { USER_NAME } from "@/components/Nav";
+import { OverviewPanel } from "@/components/OverviewPanel";
 import { Shell } from "@/components/Shell";
+import { useOverview } from "@/components/useOverview";
 import { SPECIALIST_META, type ChatEvent, type ResearchMode, type SourceRef, type StoredMessage, type WebSourceRef } from "@/lib/types";
 
 interface UiMessage {
@@ -28,10 +33,19 @@ interface ConversationItem {
 }
 
 const EXAMPLES = [
-  "Vreau să vând un SaaS la 599 lei/lună către firme de electricieni. Cum obțin primii 20 de clienți?",
-  "Am un magazin online cu AOV 180 lei și marjă 35%. Ce ROAS îmi trebuie ca să fiu pe profit?",
-  "Un client îmi spune „e prea scump”. Cum negociez fără să las din preț?",
-  "Evaluează-mi ideea: abonament lunar de mentenanță pentru instalații electrice la firme.",
+  { icon: "🎯", text: "Vreau să vând un SaaS la 599 lei/lună către firme de electricieni. Cum obțin primii 20 de clienți?" },
+  { icon: "💰", text: "Am un magazin online cu AOV 180 lei și marjă 35%. Ce ROAS îmi trebuie ca să fiu pe profit?" },
+  { icon: "🧠", text: "Un client îmi spune „e prea scump”. Cum negociez fără să las din preț?" },
+  { icon: "♟️", text: "Evaluează-mi ideea: abonament lunar de mentenanță pentru instalații electrice la firme." },
+];
+
+// Butoane rapide după un răspuns: continuă pe același subiect.
+const FOLLOW_UPS = [
+  { label: "📋 Plan detaliat", prompt: "Transformă recomandarea de mai sus într-un plan detaliat pe săptămâni, cu sarcini, responsabil, cifre țintă și cum măsor progresul." },
+  { label: "📞 Script apel", prompt: "Scrie-mi scriptul de apel la rece pentru asta: deschidere, întrebări de calificare, răspunsuri la 3 obiecții probabile și închiderea cu următorul pas." },
+  { label: "✉️ Email template", prompt: "Scrie o secvență de 3 emailuri (cold + 2 follow-up) pentru asta, scurte, personalizabile, cu subiecte și CTA clar." },
+  { label: "📊 Analiză concurență", prompt: "Fă o analiză de concurență pentru asta: cine sunt jucătorii relevanți, prețuri, poziționare, slăbiciuni și unghiul meu diferențiator. Caută pe web dacă e nevoie." },
+  { label: "🧮 Verifică cifrele", prompt: "Verifică cifrele din planul de mai sus cu calculatoarele: unit economics, break-even și funnel-ul invers. Arată-mi ipotezele și scenariile pesimist/realist/optimist." },
 ];
 
 function toUi(m: StoredMessage): UiMessage {
@@ -50,6 +64,7 @@ function ChatPage() {
   const router = useRouter();
   const params = useSearchParams();
   const conversationParam = params.get("c");
+  const { overview, reload: reloadOverview } = useOverview();
 
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(conversationParam);
@@ -88,8 +103,8 @@ function ChatPage() {
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 200;
+    if (!el || messages.length === 0) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 240;
     if (nearBottom) el.scrollTop = el.scrollHeight;
   }, [messages]);
 
@@ -112,6 +127,7 @@ function ChatPage() {
       { key: `u${now}`, role: "user", content: message },
       { key: `a${now}`, role: "assistant", content: "", streaming: true, status: "Pornesc…", activity: [] },
     ]);
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }));
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -149,6 +165,7 @@ function ChatPage() {
       setBusy(false);
       abortRef.current = null;
       loadConversations();
+      reloadOverview();
     }
   }
 
@@ -206,11 +223,17 @@ function ChatPage() {
     loadConversations();
   }
 
+  async function resolveItem(id: string) {
+    await fetch("/api/memories", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status: "inchis" }) });
+    reloadOverview();
+  }
+
   const sidebar = (
     <div className="flex flex-col gap-1">
-      <button onClick={newChat} className="mb-2 rounded-lg border border-line px-3 py-2 text-left text-sm hover:bg-panel-2">
+      <button onClick={newChat} className="mb-2 rounded-xl border border-line px-3 py-2 text-left text-sm hover:border-accent/60 hover:bg-panel-2">
         + Conversație nouă
       </button>
+      {conversations.length > 0 && <div className="mb-1 px-1 text-[11px] uppercase tracking-wider text-muted">Recente</div>}
       {conversations.map((c) => (
         <div key={c.id} className={`group flex items-center rounded-lg ${c.id === conversationId ? "bg-panel-2" : "hover:bg-panel-2/60"}`}>
           <button
@@ -218,7 +241,7 @@ function ChatPage() {
               justCreated.current = null;
               router.push(`/?c=${c.id}`);
             }}
-            className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm text-[#cfd7e6]"
+            className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm text-[#d4d5ef]"
             title={c.title}
           >
             {c.title}
@@ -231,16 +254,26 @@ function ChatPage() {
     </div>
   );
 
+  const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
+  const empty = messages.length === 0;
+
   return (
-    <Shell sidebar={sidebar}>
+    <Shell sidebar={sidebar} aside={<OverviewPanel overview={overview} onResolve={resolveItem} onAsk={send} />}>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
-          {messages.length === 0 && <Welcome onPick={(t) => send(t)} />}
-          {messages.map((m) => (m.role === "user" ? <UserBubble key={m.key} text={m.content} /> : <AssistantMessage key={m.key} m={m} />))}
+        <Hero big={empty} model={overview?.model} />
+        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pb-6">
+          {empty && <Examples onPick={(t) => send(t)} />}
+          {messages.map((m) =>
+            m.role === "user" ? (
+              <UserBubble key={m.key} text={m.content} />
+            ) : (
+              <AssistantMessage key={m.key} m={m} showFollowUps={m === lastAssistant && !m.streaming && !busy && Boolean(m.content)} onFollowUp={send} />
+            ),
+          )}
         </div>
       </div>
 
-      <div className="border-t border-line bg-ink/90 px-4 py-3">
+      <div className="px-4 pb-4 pt-2">
         <div className="mx-auto max-w-3xl">
           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
             <Toggle on={critic} onClick={() => setCritic(!critic)} label="😈 Avocatul diavolului" />
@@ -261,7 +294,7 @@ function ChatPage() {
               e.preventDefault();
               send(input);
             }}
-            className="flex items-end gap-2"
+            className="flex items-end gap-2 rounded-3xl border border-line bg-panel/90 p-2 pl-5 shadow-[0_10px_40px_-20px_rgba(111,92,255,0.6)] focus-within:border-accent/60"
           >
             <textarea
               value={input}
@@ -273,17 +306,17 @@ function ChatPage() {
                 }
               }}
               rows={Math.min(8, Math.max(1, input.split("\n").length))}
-              placeholder="Descrie situația, ideea sau decizia…"
+              placeholder="Scrie întrebarea ta…"
               title="Enter trimite, Shift+Enter rând nou"
-              className="min-h-[44px] flex-1 resize-none rounded-xl border border-line bg-panel px-4 py-3 text-sm outline-none focus:border-accent-2"
+              className="max-h-60 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-sm outline-none placeholder:text-muted"
             />
             {busy ? (
-              <button type="button" onClick={() => abortRef.current?.abort()} className="h-11 rounded-xl border border-line px-4 text-sm">
+              <button type="button" onClick={() => abortRef.current?.abort()} className="h-11 shrink-0 rounded-full border border-line px-4 text-sm">
                 Stop
               </button>
             ) : (
-              <button type="submit" disabled={!input.trim()} className="h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-ink disabled:opacity-40">
-                Trimite
+              <button type="submit" disabled={!input.trim()} className="btn-primary grid h-11 w-11 shrink-0 place-items-center rounded-full" aria-label="Trimite">
+                <IconSend />
               </button>
             )}
           </form>
@@ -293,30 +326,57 @@ function ChatPage() {
   );
 }
 
+function Hero({ big, model }: { big: boolean; model?: string }) {
+  const first = USER_NAME.split(/[\s-]+/)[0];
+  return (
+    <div className={`hero-bg relative overflow-hidden ${big ? "mb-2" : "mb-4"}`}>
+      <Mountains className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] w-full opacity-90" />
+      <div className={`relative mx-auto max-w-3xl px-4 ${big ? "pb-16 pt-6" : "pb-4 pt-3"}`}>
+        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel/70 px-3 py-1 text-xs">
+          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+          Online{model ? ` · ${model}` : ""}
+        </div>
+        {big && (
+          <div className="mt-8 flex items-center gap-5">
+            <div className="hidden sm:block">
+              <Logo size={72} />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{first ? `Salut, ${first}!` : "Salut!"}</h1>
+              <p className="text-xl text-[#d9d6ff] sm:text-2xl">Cu ce te pot ajuta astăzi?</p>
+              <p className="mt-2 text-sm text-muted">Analizăm. Planificăm. Construim. Împreună.</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full border px-3 py-1 transition ${on ? "border-accent/60 bg-accent/15 text-accent" : "border-line text-muted hover:text-white"}`}
+      className={`rounded-full border px-3 py-1 transition ${on ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted hover:text-white"}`}
     >
       {label}
     </button>
   );
 }
 
-function Welcome({ onPick }: { onPick: (t: string) => void }) {
+function Examples({ onPick }: { onPick: (t: string) => void }) {
   return (
-    <div className="py-10">
-      <h1 className="text-2xl font-semibold">Cu ce te ajut azi?</h1>
-      <p className="mt-2 text-sm text-muted">
-        Șase experți (vânzări, marketing, strategie, e-commerce, finanțe, psihologie & negociere) lucrează pe biblioteca ta și pe memoria afacerilor tale.
-        Îți spun și când o idee nu stă în picioare.
+    <div>
+      <p className="mb-3 text-sm text-muted">
+        Șase experți (vânzări, marketing, strategie, e-commerce, finanțe, psihologie & negociere) lucrează pe biblioteca ta și pe memoria afacerilor tale. Îți spun și când o idee nu stă în
+        picioare.
       </p>
-      <div className="mt-6 grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         {EXAMPLES.map((e) => (
-          <button key={e} onClick={() => onPick(e)} className="rounded-xl border border-line bg-panel p-3 text-left text-sm text-[#cfd7e6] hover:border-accent-2">
-            {e}
+          <button key={e.text} onClick={() => onPick(e.text)} className="card flex gap-3 p-3 text-left text-sm text-[#d4d5ef] transition hover:border-accent/60">
+            <span className="text-lg">{e.icon}</span>
+            <span>{e.text}</span>
           </button>
         ))}
       </div>
@@ -325,82 +385,115 @@ function Welcome({ onPick }: { onPick: (t: string) => void }) {
 }
 
 function UserBubble({ text }: { text: string }) {
+  const initials = (USER_NAME || "Tu")
+    .split(/[\s-]+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
   return (
-    <div className="flex justify-end">
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-panel-2 px-4 py-3 text-sm">{text}</div>
+    <div className="flex items-start justify-end gap-3">
+      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm border border-line bg-panel-2 px-4 py-3 text-sm">{text}</div>
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-glow text-xs font-bold">{initials}</div>
     </div>
   );
 }
 
-function AssistantMessage({ m }: { m: UiMessage }) {
+function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; showFollowUps: boolean; onFollowUp: (t: string) => void }) {
   return (
-    <div className="flex flex-col gap-3">
-      {m.specialists && m.specialists.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {m.specialists.map((s) => (
-            <span key={s} className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs text-[#cfd7e6]">
-              {SPECIALIST_META[s]?.emoji} {SPECIALIST_META[s]?.name ?? s}
-            </span>
-          ))}
+    <div className="flex items-start gap-3">
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-accent/40 bg-accent/20">
+        <Logo size={22} />
+      </div>
+      <div className="card min-w-0 flex-1 p-4">
+        <div className="flex flex-col gap-3">
+          {m.specialists && m.specialists.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {m.specialists.map((s) => (
+                <span key={s} className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-xs text-[#dcd8ff]">
+                  {SPECIALIST_META[s]?.emoji} {SPECIALIST_META[s]?.name ?? s}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {m.thinking && (
+            <details className="rounded-lg border border-line/70 bg-ink/40 px-3 py-2 text-xs text-muted">
+              <summary className="cursor-pointer select-none">Raționament</summary>
+              <div className="mt-2 whitespace-pre-wrap">{m.thinking}</div>
+            </details>
+          )}
+
+          {m.activity && m.activity.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 text-[11px] text-muted">
+              {m.activity.map((a, i) => (
+                <span key={i} className="rounded-md bg-ink/50 px-2 py-0.5">
+                  ⚙️ {a}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {m.content && <Markdown>{m.content}</Markdown>}
+
+          {m.streaming && m.status && (
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <span className="dot-pulse text-accent-2">
+                <span>●</span>
+                <span>●</span>
+                <span>●</span>
+              </span>
+              {m.status}
+            </div>
+          )}
+
+          {m.critique !== undefined && m.critique !== "" && (
+            <div className="rounded-xl border border-rose-400/30 bg-rose-500/[0.07] p-4">
+              <div className="mb-2 text-sm font-semibold text-rose-300">😈 Avocatul diavolului</div>
+              <Markdown>{m.critique}</Markdown>
+            </div>
+          )}
+
+          {m.error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{m.error}</div>}
+
+          {showFollowUps && (
+            <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+              {FOLLOW_UPS.map((f) => (
+                <button key={f.label} onClick={() => onFollowUp(f.prompt)} className="rounded-lg border border-line bg-ink/40 px-3 py-1.5 text-xs text-[#d4d5ef] hover:border-accent/60 hover:text-white">
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {((m.sources && m.sources.length > 0) || (m.webSources && m.webSources.length > 0)) && !m.streaming && (
+            <details className="text-xs text-muted">
+              <summary className="cursor-pointer select-none">
+                Surse: {m.sources?.length ?? 0} din bibliotecă{m.webSources && m.webSources.length > 0 ? `, ${m.webSources.length} de pe web` : ""}
+              </summary>
+              <ul className="mt-2 flex flex-col gap-2">
+                {m.sources?.map((s, i) => (
+                  <li key={i} className="rounded-lg border border-line bg-ink/40 p-2">
+                    <div className="text-[#d4d5ef]">
+                      {SPECIALIST_META[s.specialist]?.emoji} {s.title}
+                      {s.heading ? ` — ${s.heading}` : ""}
+                    </div>
+                    <div className="mt-1 line-clamp-2">{s.excerpt}</div>
+                  </li>
+                ))}
+                {m.webSources?.map((w) => (
+                  <li key={w.url}>
+                    🌐{" "}
+                    <a href={w.url} target="_blank" rel="noopener noreferrer" className="text-accent-2 underline">
+                      {w.title || w.url}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
-      )}
-
-      {m.thinking && (
-        <details className="rounded-lg border border-line/60 bg-panel/50 px-3 py-2 text-xs text-muted">
-          <summary className="cursor-pointer select-none">Raționament</summary>
-          <div className="mt-2 whitespace-pre-wrap">{m.thinking}</div>
-        </details>
-      )}
-
-      {m.activity && m.activity.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 text-[11px] text-muted">
-          {m.activity.map((a, i) => (
-            <span key={i} className="rounded bg-panel px-2 py-0.5">⚙️ {a}</span>
-          ))}
-        </div>
-      )}
-
-      {m.content && <Markdown>{m.content}</Markdown>}
-
-      {m.streaming && m.status && (
-        <div className="flex items-center gap-2 text-sm text-muted">
-          <span className="dot-pulse text-accent"><span>●</span><span>●</span><span>●</span></span>
-          {m.status}
-        </div>
-      )}
-
-      {m.critique !== undefined && m.critique !== "" && (
-        <div className="rounded-xl border border-red-400/30 bg-red-500/5 p-4">
-          <div className="mb-2 text-sm font-semibold text-red-300">😈 Avocatul diavolului</div>
-          <Markdown>{m.critique}</Markdown>
-        </div>
-      )}
-
-      {m.error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{m.error}</div>}
-
-      {((m.sources && m.sources.length > 0) || (m.webSources && m.webSources.length > 0)) && !m.streaming && (
-        <details className="text-xs text-muted">
-          <summary className="cursor-pointer select-none">
-            Surse: {m.sources?.length ?? 0} din bibliotecă{m.webSources && m.webSources.length > 0 ? `, ${m.webSources.length} de pe web` : ""}
-          </summary>
-          <ul className="mt-2 flex flex-col gap-2">
-            {m.sources?.map((s, i) => (
-              <li key={i} className="rounded-lg border border-line bg-panel p-2">
-                <div className="text-[#cfd7e6]">
-                  {SPECIALIST_META[s.specialist]?.emoji} {s.title}
-                  {s.heading ? ` — ${s.heading}` : ""}
-                </div>
-                <div className="mt-1 line-clamp-2">{s.excerpt}</div>
-              </li>
-            ))}
-            {m.webSources?.map((w) => (
-              <li key={w.url}>
-                🌐 <a href={w.url} target="_blank" rel="noopener noreferrer" className="text-accent-2 underline">{w.title || w.url}</a>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      </div>
     </div>
   );
 }

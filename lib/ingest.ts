@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { chunkDocument } from "./chunking";
-import { embedDocuments, toPgVector } from "./embeddings";
+import { embedDocuments, embeddingsEnabled, toPgVector } from "./embeddings";
 import { db } from "./supabase";
 
 export interface IngestInput {
@@ -31,7 +31,19 @@ export async function ingestDocument(input: IngestInput): Promise<IngestResult> 
     .maybeSingle();
   if (findErr) throw findErr;
   if (existing && existing.checksum === checksum) {
-    return { documentId: existing.id, chunks: 0, skipped: true };
+    // Neschimbat. Excepție: Voyage a fost activat după indexare și fragmentele
+    // nu au încă embeddings → le reprocesăm ca să intre în căutarea semantică.
+    let missingEmbeddings = false;
+    if (embeddingsEnabled()) {
+      const { count, error } = await supabase
+        .from("chunks")
+        .select("id", { count: "exact", head: true })
+        .eq("document_id", existing.id)
+        .is("embedding", null);
+      if (error) throw error;
+      missingEmbeddings = (count ?? 0) > 0;
+    }
+    if (!missingEmbeddings) return { documentId: existing.id, chunks: 0, skipped: true };
   }
 
   const chunks = chunkDocument(input.body);
