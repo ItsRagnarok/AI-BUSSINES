@@ -1,0 +1,174 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Shell } from "@/components/Shell";
+import { SPECIALIST_META } from "@/lib/types";
+
+interface Doc {
+  id: string;
+  title: string;
+  source: string;
+  specialist: string;
+  char_count: number;
+  chunk_count: number;
+  updated_at: string;
+}
+
+const CATEGORIES = ["general", "sales", "marketing", "strategy", "ecommerce", "finance", "psychology"];
+
+async function extractText(file: File): Promise<string> {
+  if (file.name.toLowerCase().endsWith(".pdf")) {
+    // PDF-ul e citit în browser: pe server ajunge doar textul (mult mai mic).
+    const { extractText: pdfText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));
+    const { text } = await pdfText(pdf, { mergePages: true });
+    return text;
+  }
+  return file.text();
+}
+
+export default function LibraryPage() {
+  const [docs, setDocs] = useState<Doc[]>([]);
+  const [filter, setFilter] = useState("toate");
+  const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState("");
+  const [specialist, setSpecialist] = useState("general");
+  const [pasted, setPasted] = useState("");
+  const [status, setStatus] = useState<{ kind: "ok" | "err" | "info"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/documents");
+    if (res.ok) setDocs((await res.json()).documents ?? []);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function upload(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file && !pasted.trim()) return;
+    setBusy(true);
+    try {
+      setStatus({ kind: "info", text: file ? "Extrag textul…" : "Pregătesc textul…" });
+      const text = file ? await extractText(file) : pasted;
+      setStatus({ kind: "info", text: `Indexez ${Math.round(text.length / 1000)}k caractere… (o carte poate dura un minut)` });
+      const res = await fetch("/api/documents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title || file?.name.replace(/\.[^.]+$/, ""), specialist, text, filename: file?.name }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      setStatus({ kind: "ok", text: json.skipped ? "Documentul există deja, neschimbat." : `Gata: ${json.chunks} fragmente indexate.` });
+      setFile(null);
+      setTitle("");
+      setPasted("");
+      load();
+    } catch (err) {
+      setStatus({ kind: "err", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(id: string) {
+    if (!confirm("Ștergi documentul din bibliotecă?")) return;
+    await fetch(`/api/documents?id=${id}`, { method: "DELETE" });
+    load();
+  }
+
+  const shown = filter === "toate" ? docs : docs.filter((d) => d.specialist === filter);
+  const totalChunks = docs.reduce((a, d) => a + d.chunk_count, 0);
+
+  return (
+    <Shell>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-4xl px-4 py-6">
+          <h1 className="text-xl font-semibold">Bibliotecă</h1>
+          <p className="mt-1 text-sm text-muted">
+            Cărți, strategii, studii și notițe în care caută advisorul înainte să răspundă. {docs.length} documente · {totalChunks} fragmente.
+          </p>
+
+          <form onSubmit={upload} className="mt-6 grid gap-3 rounded-xl border border-line bg-panel p-4">
+            <div className="text-sm font-medium">Adaugă un document</div>
+            <input
+              type="file"
+              accept=".pdf,.md,.txt"
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                setFile(f);
+                if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, ""));
+              }}
+              className="text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-panel-2 file:px-3 file:py-2 file:text-white"
+            />
+            {!file && (
+              <textarea
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+                rows={4}
+                placeholder="…sau lipește text aici (notițe, rezumat de carte, studiu de caz)"
+                className="rounded-lg border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent-2"
+              />
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Titlu (ex: SPIN Selling — notițe)"
+                className="rounded-lg border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent-2"
+              />
+              <select value={specialist} onChange={(e) => setSpecialist(e.target.value)} className="rounded-lg border border-line bg-ink px-3 py-2 text-sm">
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {SPECIALIST_META[c].emoji} {SPECIALIST_META[c].name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-3">
+              <button disabled={busy || (!file && !pasted.trim())} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-ink disabled:opacity-40">
+                {busy ? "Se indexează…" : "Adaugă în bibliotecă"}
+              </button>
+              {status && (
+                <span className={`text-sm ${status.kind === "err" ? "text-red-300" : status.kind === "ok" ? "text-emerald-300" : "text-muted"}`}>{status.text}</span>
+              )}
+            </div>
+            <p className="text-xs text-muted">PDF-urile scanate (imagini) nu au text extractibil. Adaugă doar materiale pe care ai dreptul să le folosești.</p>
+          </form>
+
+          <div className="mt-6 flex flex-wrap gap-1.5 text-xs">
+            {["toate", ...CATEGORIES].map((c) => (
+              <button
+                key={c}
+                onClick={() => setFilter(c)}
+                className={`rounded-full border px-3 py-1 ${filter === c ? "border-accent/60 bg-accent/15 text-accent" : "border-line text-muted"}`}
+              >
+                {c === "toate" ? "Toate" : `${SPECIALIST_META[c].emoji} ${SPECIALIST_META[c].name}`}
+              </button>
+            ))}
+          </div>
+
+          <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-panel">
+            {shown.length === 0 && <li className="p-4 text-sm text-muted">Niciun document încă. Rulează `npm run ingest` pentru biblioteca de bază sau adaugă unul mai sus.</li>}
+            {shown.map((d) => (
+              <li key={d.id} className="flex items-center gap-3 p-3">
+                <span className="text-lg">{SPECIALIST_META[d.specialist]?.emoji ?? "📄"}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm">{d.title}</div>
+                  <div className="truncate text-xs text-muted">
+                    {d.source} · {d.chunk_count} fragmente · {Math.round(d.char_count / 1000)}k caractere
+                  </div>
+                </div>
+                <button onClick={() => remove(d.id)} className="text-xs text-muted hover:text-red-400">
+                  Șterge
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Shell>
+  );
+}

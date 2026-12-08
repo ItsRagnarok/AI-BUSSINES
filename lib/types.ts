@@ -1,0 +1,71 @@
+// Tipuri partajate între server și client (fără importuri de server aici).
+
+export type ResearchMode = "auto" | "on" | "off";
+
+export interface ChatRequest {
+  conversationId?: string | null;
+  message: string;
+  critic?: boolean;
+  research?: ResearchMode;
+  board?: boolean;
+  specialists?: string[];
+}
+
+export interface SourceRef {
+  title: string;
+  heading: string | null;
+  specialist: string;
+  excerpt: string;
+}
+
+export interface WebSourceRef {
+  url: string;
+  title: string;
+}
+
+export type ChatEvent =
+  | { type: "status"; message: string }
+  | { type: "meta"; conversationId: string; specialists: string[]; title?: string; web: boolean }
+  | { type: "sources"; sources: SourceRef[] }
+  | { type: "thinking"; delta: string }
+  | { type: "text"; delta: string }
+  | { type: "tool"; name: string; label: string }
+  | { type: "tool_result"; name: string; label: string; ok: boolean }
+  | { type: "critic_start" }
+  | { type: "critic"; delta: string }
+  | { type: "done"; webSources: WebSourceRef[] }
+  | { type: "error"; message: string };
+
+export interface StoredMessage {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  metadata: {
+    specialists?: string[];
+    sources?: SourceRef[];
+    critique?: string;
+    toolsUsed?: string[];
+    webSources?: WebSourceRef[];
+    board?: boolean;
+  };
+  created_at: string;
+}
+
+export const SPECIALIST_META: Record<string, { name: string; emoji: string }> = {
+  sales: { name: "Sales", emoji: "🎯" },
+  marketing: { name: "Marketing", emoji: "📣" },
+  strategy: { name: "Strategie", emoji: "♟️" },
+  ecommerce: { name: "E-commerce", emoji: "🛒" },
+  finance: { name: "Finanțe", emoji: "💰" },
+  psychology: { name: "Psihologie & Negociere", emoji: "🧠" },
+  general: { name: "General", emoji: "📚" },
+};
+
+export const MEMORY_KINDS: Record<string, string> = {
+  profil: "Profil afacere",
+  obiectiv: "Obiectiv",
+  decizie: "Decizie",
+  experiment: "Experiment",
+  lectie: "Lecție",
+  fapt: "Fapt / context",
+};
