@@ -1,3 +1,5 @@
+import { getIdentity } from "./identity";
+
 // Configurație centralizată. Toate valorile vin din variabile de mediu (Vercel / .env.local).
 
 function required(name: string): string {
@@ -7,7 +9,9 @@ function required(name: string): string {
 }
 
 export const config = {
-  appName: process.env.NEXT_PUBLIC_APP_NAME || "Business Advisor",
+  get appName() {
+    return getIdentity().appName;
+  },
   // Modelul principal (răspunsuri) și cel pentru rutare/critic. Poți pune
   // claude-haiku-5-5 la ROUTER_MODEL ca să reduci costul rutării.
   model: process.env.CLAUDE_MODEL || "claude-opus-5-5",

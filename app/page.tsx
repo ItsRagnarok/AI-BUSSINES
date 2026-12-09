@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { IconSend } from "@/components/Icons";
 import { Logo, Mountains } from "@/components/Logo";
 import { Markdown } from "@/components/Markdown";
-import { USER_NAME } from "@/components/Nav";
+import { initialsOf, useIdentity } from "@/components/IdentityProvider";
 import { OverviewPanel } from "@/components/OverviewPanel";
 import { Shell } from "@/components/Shell";
 import { useOverview } from "@/components/useOverview";
@@ -335,7 +335,8 @@ function ChatPage() {
 }
 
 function Hero({ big, model }: { big: boolean; model?: string }) {
-  const first = USER_NAME.split(/[\s-]+/)[0];
+  const { userName } = useIdentity();
+  const first = userName.split(/[\s-]+/)[0];
   return (
     <div className={`hero-bg relative overflow-hidden ${big ? "mb-2" : "mb-4"}`}>
       <Mountains className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] w-full opacity-90" />
@@ -393,12 +394,8 @@ function Examples({ onPick }: { onPick: (t: string) => void }) {
 }
 
 function UserBubble({ text }: { text: string }) {
-  const initials = (USER_NAME || "Tu")
-    .split(/[\s-]+/)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const { userName } = useIdentity();
+  const initials = initialsOf(userName);
   return (
     <div className="flex items-start justify-end gap-3">
       <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm border border-line bg-panel-2 px-4 py-3 text-sm">{text}</div>
