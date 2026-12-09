@@ -60,7 +60,7 @@ const MemoryInput = z.strictObject({
   tip: z.enum(["profil", "decizie", "experiment", "lectie", "obiectiv", "fapt"]),
   titlu: z.string().describe("Titlu scurt"),
   continut: z.string().describe("Conținutul factual: ce, de ce, cifre, rezultat"),
-  in_asteptare: z.boolean().describe("true dacă e o decizie/experiment încă deschis care trebuie urmărit"),
+  in_asteptare: z.boolean().describe("true doar pentru o decizie sau un experiment încă deschis, care trebuie urmărit. Faptele, lecțiile și profilul nu sunt niciodată în așteptare."),
   predictie: z.string().optional().describe("Jurnal de decizii: ce rezultat măsurabil aștepți (ex. '8 clienți noi în 60 de zile')"),
   incredere_pct: z.number().min(0).max(100).optional().describe("Cât de sigur e utilizatorul/consilierul că predicția se va adeveri, în %"),
   data_revizuire: z
@@ -241,7 +241,9 @@ const defs: ToolDef[] = [
         kind: i.tip,
         title: i.titlu,
         content: i.continut + jurnal,
-        open: i.in_asteptare,
+        // Doar deciziile și experimentele pot fi „de deblocat”; un fapt sau o
+        // lecție marcate așa ar apărea greșit în „Acțiuni de deblocat”.
+        open: i.in_asteptare && (i.tip === "decizie" || i.tip === "experiment"),
         dueDate: i.data_revizuire ?? null,
         businessId: i.general ? null : ctx.businessId,
       });

@@ -25,7 +25,8 @@ export async function GET(request: Request) {
         .from("memories")
         .select("id, kind, title, due_date, created_at")
         .eq("status", "deschis")
-        .neq("kind", "obiectiv"); // obiectivele au lista lor, altfel apar de două ori
+        // Doar decizii și experimente; obiectivele au lista lor, altfel apar de două ori.
+        .in("kind", ["decizie", "experiment"]);
       return (scope ? q.or(scope) : q).order("created_at", { ascending: false }).limit(6);
     })(),
     (() => {
