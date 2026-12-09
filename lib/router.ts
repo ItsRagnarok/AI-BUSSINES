@@ -36,7 +36,7 @@ export function fallbackRoute(message: string): Route {
   };
 }
 
-export async function routeMessage(message: string, recentContext: string, tracker?: UsageTracker): Promise<Route> {
+export async function routeMessage(message: string, recentContext: string, tracker?: UsageTracker, signal?: AbortSignal): Promise<Route> {
   const started = Date.now();
   try {
     const response = await anthropic().messages.parse({
@@ -50,7 +50,7 @@ export async function routeMessage(message: string, recentContext: string, track
           content: `${recentContext ? `<context_conversatie>\n${recentContext}\n</context_conversatie>\n\n` : ""}<mesaj>\n${message}\n</mesaj>`,
         },
       ],
-    });
+    }, { signal });
     tracker?.record("router", response.model, response.usage, { durationMs: Date.now() - started });
     if (response.stop_reason === "refusal" || !response.parsed_output) return fallbackRoute(message);
     const route = response.parsed_output;
@@ -61,6 +61,7 @@ export async function routeMessage(message: string, recentContext: string, track
       search_queries: route.search_queries.filter((q) => q.trim()).slice(0, 3).concat(route.search_queries.length ? [] : [message.slice(0, 200)]),
     };
   } catch (err) {
+    if (signal?.aborted) throw err;
     console.error("Router error, folosesc ruta implicită:", err);
     return fallbackRoute(message);
   }

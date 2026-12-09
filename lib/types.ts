@@ -1,4 +1,5 @@
 // Tipuri partajate între server și client (fără importuri de server aici).
+import type { Live } from "./live";
 
 export type ResearchMode = "auto" | "on" | "off";
 
@@ -45,6 +46,7 @@ export interface WebSourceRef {
 }
 
 export type ChatEvent =
+  | { type: "start"; conversationId: string; messageId: number }
   | { type: "status"; message: string }
   | { type: "meta"; conversationId: string; specialists: string[]; title?: string; web: boolean; business?: string | null }
   | { type: "sources"; sources: SourceRef[]; memories?: number }
@@ -56,7 +58,11 @@ export type ChatEvent =
   | { type: "critic"; delta: string }
   | { type: "web_error"; code: string }
   | { type: "done"; webSources: WebSourceRef[]; usage?: UsageSummary; webErrors?: string[] }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "stopped" };
+
+// Starea unui răspuns salvat: „running” cât timp serverul încă lucrează la el.
+export type MessageStatus = "running" | "done" | "error" | "stopped";
 
 export interface StoredMessage {
   id: number;
@@ -72,6 +78,11 @@ export interface StoredMessage {
     usage?: UsageSummary;
     web?: boolean;
     webErrors?: string[];
+    status?: MessageStatus;
+    started_at?: string;
+    live?: Live;
+    error?: string;
+    cancel?: boolean;
   };
   created_at: string;
 }

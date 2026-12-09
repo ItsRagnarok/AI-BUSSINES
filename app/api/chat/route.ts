@@ -9,6 +9,9 @@ import { businessDirective, getBusiness, listBusinesses } from "@/lib/businesses
 import { TOOL_LABELS, WEB_SEARCH_TOOL, clientTools, runTool } from "@/lib/tools";
 import { shortCitation } from "@/lib/sources";
 import { UsageTracker } from "@/lib/usage";
+import { ChatProgress } from "@/lib/chat-progress";
+import { STALE_AFTER_MS } from "@/lib/live";
+import { after } from "next/server";
 import type { Business, ChatEvent, ChatRequest, SourceRef, WebSourceRef } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -58,26 +61,97 @@ export async function POST(request: Request) {
     .order("id", { ascending: false })
     .limit(HISTORY_LIMIT);
   if (histErr) return Response.json({ error: histErr.message }, { status: 500 });
-  const history = (historyRows ?? []).reverse();
+  const rows = (historyRows ?? []).reverse() as HistoryRow[];
+  // Un singur răspuns în lucru pe conversație.
+  const running = rows.find((m) => m.metadata?.status === "running" && !isStale(m.metadata?.started_at));
+  if (running) return Response.json({ error: "Un răspuns e încă în lucru în această conversație. Așteaptă-l sau oprește-l." }, { status: 409 });
+  // Răspunsurile neterminate (oprite de platformă) nu intră în context.
+  const history = rows.filter((m) => !(m.role === "assistant" && (m.metadata?.status === "running" || !m.content.trim())));
 
+  // Mesajul utilizatorului și un rând pentru răspuns se salvează de la început:
+  // dacă pagina se închide, răspunsul continuă pe server și se completează aici.
+  const { data: inserted, error: insertErr } = await supabase
+    .from("messages")
+    .insert([
+      { conversation_id: conversationId, role: "user", content: message, metadata: {} },
+      { conversation_id: conversationId, role: "assistant", content: "", metadata: { status: "running", started_at: new Date().toISOString() } },
+    ])
+    .select("id, role");
+  if (insertErr) return Response.json({ error: insertErr.message }, { status: 500 });
+  const assistantId = (inserted ?? []).find((r) => r.role === "assistant")?.id as number;
+
+  // Ce trimitem paginii cât timp e deschisă. Dacă se închide, lucrul continuă.
   const encoder = new TextEncoder();
+  const pipe: { client: ReadableStreamDefaultController<Uint8Array> | null } = { client: null };
   const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const emit = (event: ChatEvent) => controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
-      try {
-        await handleChat({ message, body: body!, conversationId: conversationId!, isNew, business, history, emit, signal: request.signal });
-      } catch (err) {
-        console.error(err);
-        emit({ type: "error", message: describeError(err) });
-      } finally {
-        controller.close();
-      }
+    start(controller) {
+      pipe.client = controller;
+    },
+    cancel() {
+      pipe.client = null;
     },
   });
+  const toClient = (event: ChatEvent) => {
+    try {
+      pipe.client?.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+    } catch {
+      pipe.client = null;
+    }
+  };
+
+  const abort = new AbortController();
+  const progress = new ChatProgress(assistantId, body!.critic !== false, abort);
+  const tracker = new UsageTracker();
+  const emit = (event: ChatEvent) => {
+    progress.apply(event);
+    toClient(event);
+  };
+
+  const job = (async () => {
+    progress.start();
+    emit({ type: "start", conversationId: conversationId!, messageId: assistantId });
+    try {
+      await handleChat({ message, body: body!, conversationId: conversationId!, isNew, business, history, emit, signal: abort.signal, tracker, progress });
+    } catch (err) {
+      const stopped = abort.signal.aborted;
+      if (!stopped) console.error(err);
+      const errorMessage = stopped ? undefined : describeError(err);
+      emit(stopped ? { type: "stopped" } : { type: "error", message: errorMessage! });
+      try {
+        tracker.meta.stopped = stopped;
+        await progress.finish(stopped ? "stopped" : "error", { specialists: tracker.meta.specialists, usage: tracker.summary(), error: errorMessage });
+        // Și un răspuns întrerupt a costat: costul se păstrează.
+        await tracker.persist(conversationId!, assistantId);
+        await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId!);
+      } catch (saveErr) {
+        console.error("Nu am putut salva răspunsul întrerupt:", saveErr);
+      }
+    } finally {
+      try {
+        pipe.client?.close();
+      } catch {
+        // pagina s-a închis deja
+      }
+      pipe.client = null;
+    }
+  })();
+  // Ține funcția în viață până termină răspunsul (în limita maxDuration),
+  // chiar dacă pagina s-a închis între timp.
+  after(() => job);
 
   return new Response(stream, {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache, no-transform" },
   });
+}
+
+interface HistoryRow {
+  role: string;
+  content: string;
+  metadata: { status?: string; started_at?: string; critique?: unknown } | null;
+}
+
+function isStale(startedAt: string | undefined): boolean {
+  return !startedAt || Date.now() - Date.parse(startedAt) > STALE_AFTER_MS;
 }
 
 function describeError(err: unknown): string {
@@ -94,12 +168,14 @@ interface HandleArgs {
   conversationId: string;
   isNew: boolean;
   business: Business | null;
-  history: { role: string; content: string; metadata: Record<string, unknown> | null }[];
+  history: HistoryRow[];
   emit: (e: ChatEvent) => void;
   signal: AbortSignal;
+  tracker: UsageTracker;
+  progress: ChatProgress;
 }
 
-async function handleChat({ message, body, conversationId, isNew, business, history, emit, signal }: HandleArgs) {
+async function handleChat({ message, body, conversationId, isNew, business, history, emit, signal, tracker, progress }: HandleArgs) {
   const supabase = db();
   const client = anthropic();
 
@@ -109,8 +185,7 @@ async function handleChat({ message, body, conversationId, isNew, business, hist
     .slice(-4)
     .map((m) => `${m.role === "user" ? "Utilizator" : "Advisor"}: ${m.content.slice(0, 800)}`)
     .join("\n");
-  const tracker = new UsageTracker();
-  const route = await routeMessage(message, recentContext, tracker);
+  const route = await routeMessage(message, recentContext, tracker, signal);
   const manual = (body.specialists ?? []).filter(isSpecialistId);
   const specialists: SpecialistId[] = manual.length > 0 ? manual : route.specialists;
   const board = Boolean(body.board);
@@ -131,6 +206,8 @@ async function handleChat({ message, body, conversationId, isNew, business, hist
     critic_requested: body.critic !== false,
   };
   emit({ type: "meta", conversationId, specialists, title: isNew ? route.title : undefined, web: useWeb, business: business?.name ?? null });
+  // Titlul se pune de acum, ca lista de conversații să-l arate și dacă pagina se închide.
+  if (isNew) await supabase.from("conversations").update({ title: route.title.slice(0, 80) }).eq("id", conversationId);
 
   // 2. RAG: bibliotecă + memorie, în paralel.
   emit({ type: "status", message: "Caut în bibliotecă și în memorie…" });
@@ -166,8 +243,18 @@ async function handleChat({ message, body, conversationId, isNew, business, hist
   //    promptul de sistem rămâne stabil (cache).
   const messages: BetaMessageParam[] = [];
   for (const m of history) {
-    const critique = typeof m.metadata?.critique === "string" ? `\n\n---\n**Avocatul diavolului:**\n${m.metadata.critique}` : "";
-    messages.push({ role: m.role === "user" ? "user" : "assistant", content: (m.content || "(gol)") + critique });
+    const critique = typeof m.metadata?.critique === "string" && m.metadata.critique ? `\n\n---\n**Avocatul diavolului:**\n${m.metadata.critique}` : "";
+    const role = m.role === "user" ? "user" : "assistant";
+    const content = (m.content || "(gol)") + critique;
+    // Un răspuns lipsă (oprit) lasă două mesaje la rând de la utilizator: le unim.
+    const prev = messages[messages.length - 1];
+    if (prev && prev.role === role && typeof prev.content === "string") prev.content += `\n\n${content}`;
+    else messages.push({ role, content });
+  }
+  // Mesajul curent e de la utilizator: istoricul trebuie să se termine cu asistentul.
+  if (messages[messages.length - 1]?.role === "user") {
+    const last = messages.pop()!;
+    messages.push({ role: "user", content: `${last.content as string}\n\n(Răspunsul la mesajul de mai sus a fost întrerupt.)` }, { role: "assistant", content: "(Răspuns întrerupt.)" });
   }
   const lead = specialists.map((id) => `${SPECIALISTS[id].name} (${id})`).join(", ");
   const directive = [
@@ -325,22 +412,9 @@ async function handleChat({ message, body, conversationId, isNew, business, hist
   tracker.meta.tools_used = toolsUsed;
   if (webErrors.length > 0) tracker.meta.web_errors = webErrors;
   const usage = tracker.summary();
-  const { data: inserted, error: insertErr } = await supabase.from("messages").insert([
-    { conversation_id: conversationId, role: "user", content: message, metadata: {} },
-    {
-      conversation_id: conversationId,
-      role: "assistant",
-      content: answer,
-      metadata: { specialists, sources, critique, toolsUsed, webSources: webList, board, usage, web: useWeb, webErrors },
-    },
-  ]).select("id, role");
-  if (insertErr) throw insertErr;
-  const assistantId = (inserted ?? []).find((r) => r.role === "assistant")?.id ?? null;
-  await tracker.persist(conversationId, assistantId as number | null);
-  await supabase
-    .from("conversations")
-    .update({ updated_at: new Date().toISOString(), ...(isNew ? { title: route.title.slice(0, 80) } : {}) })
-    .eq("id", conversationId);
-
   emit({ type: "done", webSources: webList, usage, webErrors });
+  progress.content = answer;
+  await progress.finish("done", { specialists, sources, critique, toolsUsed, webSources: webList, board, usage, web: useWeb, webErrors });
+  await tracker.persist(conversationId, progress.messageId);
+  await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
 }

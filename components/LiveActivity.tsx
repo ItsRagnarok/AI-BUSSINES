@@ -1,41 +1,17 @@
 "use client";
 
-import { SPECIALIST_META, type UsageSummary } from "@/lib/types";
+import { SPECIALIST_META } from "@/lib/types";
+import type { Live, LivePhase } from "@/lib/live";
+
+export { newLive, type Live } from "@/lib/live";
 
 // Ce se întâmplă la un răspuns, pas cu pas, din evenimentele reale trimise de
-// server (nimic simulat). Apare în panoul din dreapta și, compact, în mesaj.
-
-export type LivePhase = "rutare" | "cautare" | "raspuns" | "critic" | "gata" | "eroare";
-
-export interface LiveTool {
-  name: string;
-  label: string;
-  done: boolean;
-}
-
-export interface Live {
-  phase: LivePhase;
-  startedAt: number;
-  endedAt?: number;
-  specialists: string[];
-  web?: boolean;
-  business?: string | null;
-  library?: number;
-  memories?: number;
-  tools: LiveTool[];
-  webErrors: string[];
-  critic: boolean;
-  usage?: UsageSummary;
-}
-
-export function newLive(critic: boolean): Live {
-  return { phase: "rutare", startedAt: Date.now(), specialists: [], tools: [], webErrors: [], critic };
-}
+// server (nimic simulat). Apare în panoul din dreapta.
 
 const ORDER: LivePhase[] = ["rutare", "cautare", "raspuns", "critic", "gata"];
 
 function state(live: Live, step: LivePhase): "done" | "active" | "todo" {
-  if (live.phase === "eroare") return ORDER.indexOf(step) < ORDER.indexOf("raspuns") ? "done" : "todo";
+  if (live.phase === "eroare" || live.phase === "oprit") return ORDER.indexOf(step) < ORDER.indexOf("raspuns") ? "done" : "todo";
   const at = ORDER.indexOf(live.phase);
   const i = ORDER.indexOf(step);
   if (i < at || live.phase === "gata") return "done";
@@ -64,7 +40,7 @@ export function LivePanel({ live }: { live?: Live }) {
   const searches = webSearches(live);
   const calc = live.tools.filter((t) => t.name !== "web_search");
   const seconds = Math.round(((live.endedAt ?? Date.now()) - live.startedAt) / 1000);
-  const running = live.phase !== "gata" && live.phase !== "eroare";
+  const running = live.phase !== "gata" && live.phase !== "eroare" && live.phase !== "oprit";
   return (
     <section className="card p-4">
       <div className="mb-3 flex items-center justify-between">
@@ -133,7 +109,9 @@ export function LivePanel({ live }: { live?: Live }) {
           Cost ≈ ${live.usage.total_usd.toFixed(3)} · {live.usage.calls} apeluri la model
         </div>
       )}
+      {running && <div className="mt-3 text-[11px] text-muted">Continuă pe server și dacă închizi pagina.</div>}
       {live.phase === "eroare" && <div className="mt-3 text-[11px] text-red-300">Răspunsul s-a oprit cu o eroare.</div>}
+      {live.phase === "oprit" && <div className="mt-3 text-[11px] text-muted">Oprit de tine.</div>}
     </section>
   );
 }

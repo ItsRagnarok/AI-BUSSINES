@@ -9,6 +9,7 @@ import { initialsOf, useIdentity } from "@/components/IdentityProvider";
 import { OverviewPanel } from "@/components/OverviewPanel";
 import { useBusiness } from "@/components/BusinessProvider";
 import { newLive, type Live } from "@/components/LiveActivity";
+import { STALE_AFTER_MS, applyLive } from "@/lib/live";
 import { Shell } from "@/components/Shell";
 import { useOverview } from "@/components/useOverview";
 import { SPECIALIST_META, type ChatEvent, type ResearchMode, type SourceRef, type StoredMessage, type UsageSummary, type WebSourceRef } from "@/lib/types";
@@ -30,6 +31,7 @@ interface UiMessage {
   status?: string;
   streaming?: boolean;
   error?: string;
+  notice?: string;
 }
 
 interface ConversationItem {
@@ -64,7 +66,17 @@ const EVIDENCE_STYLE: Record<string, string> = {
   D: "border-line bg-ink/40 text-muted",
 };
 
+// Un răspuns e „în lucru” cât timp serverul îl scrie; după limita de durată
+// a funcției nu mai vine nimic, deci îl tratăm ca întrerupt.
+function isRunning(m: StoredMessage): boolean {
+  const started = m.metadata?.started_at ? Date.parse(m.metadata.started_at) : NaN;
+  return m.role === "assistant" && m.metadata?.status === "running" && Number.isFinite(started) && Date.now() - started < STALE_AFTER_MS;
+}
+
 function toUi(m: StoredMessage): UiMessage {
+  const status = m.metadata?.status;
+  const running = isRunning(m);
+  const live = m.metadata?.live;
   return {
     key: String(m.id),
     role: m.role,
@@ -76,7 +88,23 @@ function toUi(m: StoredMessage): UiMessage {
     web: m.metadata?.web,
     webErrors: m.metadata?.webErrors,
     critique: m.metadata?.critique,
+    live: live && (running || status === "done" ? live : { ...live, phase: status === "error" ? "eroare" : "oprit" }),
+    streaming: running,
+    status: running ? (live?.status ?? "Lucrez…") : undefined,
+    error: status === "error" ? (m.metadata?.error ?? "Răspunsul s-a oprit cu o eroare.") : undefined,
+    notice:
+      status === "stopped"
+        ? "Oprit la cererea ta."
+        : status === "running" && !running
+          ? "Răspunsul a fost întrerupt (serverul are o limită de ~5 minute pe răspuns). Poți cere din nou."
+          : undefined,
   };
+}
+
+// ID-ul răspunsului în lucru (ultimul mesaj), dacă există.
+function runningId(rows: StoredMessage[]): number | null {
+  const last = rows[rows.length - 1];
+  return last && isRunning(last) ? last.id : null;
 }
 
 function ChatPage() {
@@ -99,6 +127,11 @@ function ChatPage() {
   const [research, setResearch] = useState<ResearchMode>("auto");
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Răspunsul care rulează acum pe server (pentru Stop) și urmărirea lui când
+  // pagina nu mai primește streamul (reîncărcată, redeschisă, conexiune pierdută).
+  const runningRef = useRef<number | null>(null);
+  const [polling, setPolling] = useState<string | null>(null);
+  const conversationRef = useRef<string | null>(conversationParam);
   // ID-ul conversației create chiar acum de stream: nu o reîncărcăm de pe server.
   const justCreated = useRef<string | null>(null);
 
@@ -113,20 +146,57 @@ function ChatPage() {
 
   useEffect(() => {
     setConversationId(conversationParam);
+    conversationRef.current = conversationParam;
+    if (conversationParam && justCreated.current === conversationParam) return;
+    // Altă conversație: nu mai citim streamul celei vechi (răspunsul ei continuă pe server).
+    abortRef.current?.abort();
+    runningRef.current = null;
+    setPolling(null);
+    setBusy(false);
     if (!conversationParam) {
       setMessages([]);
       setConvBusiness(null);
       return;
     }
-    if (justCreated.current === conversationParam) return;
     (async () => {
       const res = await fetch(`/api/conversations/${conversationParam}`);
       if (!res.ok) return;
       const json = await res.json();
-      setMessages((json.messages as StoredMessage[]).map(toUi));
+      const rows = json.messages as StoredMessage[];
+      setMessages(rows.map(toUi));
       setConvBusiness(json.businessId ?? null);
+      const id = runningId(rows);
+      runningRef.current = id;
+      setBusy(id !== null);
+      setPolling(id !== null ? conversationParam : null);
     })();
   }, [conversationParam]);
+
+  // Un răspuns rulează pe server fără stream deschis: îl citim din baza de date.
+  useEffect(() => {
+    if (!polling) return;
+    let stop = false;
+    const tick = async () => {
+      const res = await fetch(`/api/conversations/${polling}`).catch(() => null);
+      if (stop || !res?.ok) return;
+      const rows = (await res.json()).messages as StoredMessage[];
+      if (stop || conversationRef.current !== polling) return;
+      setMessages(rows.map(toUi));
+      if (runningId(rows) === null) {
+        runningRef.current = null;
+        setBusy(false);
+        setPolling(null);
+        loadConversations();
+        reloadOverview();
+      }
+    };
+    const timer = setInterval(tick, 2000);
+    void tick();
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [polling, loadConversations, reloadOverview]);
 
   // Schimbi afacerea: o conversație a altei afaceri se închide (sfaturile ei
   // au alt context). Pe „Toate afacerile” rămâne deschisă.
@@ -170,6 +240,7 @@ function ChatPage() {
 
     const controller = new AbortController();
     abortRef.current = controller;
+    let lostStream = false;
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -196,40 +267,64 @@ function ChatPage() {
         }
       }
     } catch (err) {
-      if (!(err instanceof DOMException && err.name === "AbortError")) {
+      if (controller.signal.aborted) {
+        // Am plecat din conversație: răspunsul continuă pe server.
+      } else if (runningRef.current !== null && conversationRef.current) {
+        // Conexiunea s-a rupt (ecran stins, rețea), dar serverul lucrează în continuare.
+        lostStream = true;
+        setPolling(conversationRef.current);
+      } else {
         updateLast((m) => ({ ...m, error: err instanceof Error ? err.message : String(err), live: m.live && { ...m.live, phase: "eroare" } }));
       }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      if (controller.signal.aborted || lostStream) return;
+      runningRef.current = null;
       updateLast((m) => ({
         ...m,
         streaming: false,
         status: undefined,
-        live: m.live && { ...m.live, phase: m.live.phase === "eroare" || m.error ? "eroare" : "gata", endedAt: m.live.endedAt ?? Date.now() },
+        live: m.live && { ...m.live, phase: m.live.phase === "oprit" ? "oprit" : m.live.phase === "eroare" || m.error ? "eroare" : "gata", endedAt: m.live.endedAt ?? Date.now() },
       }));
       setBusy(false);
-      abortRef.current = null;
       loadConversations();
       reloadOverview();
     }
   }
 
+  async function stop() {
+    const id = runningRef.current;
+    if (id === null) {
+      abortRef.current?.abort();
+      setBusy(false);
+      return;
+    }
+    updateLast((m) => ({ ...m, status: "Opresc…" }));
+    await fetch("/api/chat/cancel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messageId: id }) }).catch(() => null);
+  }
+
   function handleEvent(e: ChatEvent) {
-    const live = (m: UiMessage, patch: Partial<Live>): Live | undefined => (m.live ? { ...m.live, ...patch } : undefined);
+    // Pașii („cine lucrează acum”) vin din același reductor ca pe server.
+    updateLast((m) => (m.live ? { ...m, live: applyLive(m.live, e) } : m));
     switch (e.type) {
-      case "status":
-        updateLast((m) => ({ ...m, status: e.message }));
-        break;
-      case "meta":
-        updateLast((m) => ({ ...m, specialists: e.specialists, web: e.web, live: live(m, { phase: "cautare", specialists: e.specialists, web: e.web, business: e.business ?? null }) }));
+      case "start":
+        runningRef.current = e.messageId;
         if (!conversationId) {
           justCreated.current = e.conversationId;
+          conversationRef.current = e.conversationId;
           setConversationId(e.conversationId);
           setConvBusiness(businessId);
           router.replace(`/?c=${e.conversationId}`, { scroll: false });
         }
         break;
+      case "status":
+        updateLast((m) => ({ ...m, status: e.message }));
+        break;
+      case "meta":
+        updateLast((m) => ({ ...m, specialists: e.specialists, web: e.web }));
+        break;
       case "sources":
-        updateLast((m) => ({ ...m, sources: e.sources, live: live(m, { phase: "raspuns", library: e.sources.length, memories: e.memories }) }));
+        updateLast((m) => ({ ...m, sources: e.sources }));
         break;
       case "thinking":
         updateLast((m) => ({ ...m, thinking: (m.thinking ?? "") + e.delta, status: "Gândesc…" }));
@@ -238,37 +333,25 @@ function ChatPage() {
         updateLast((m) => ({ ...m, content: m.content + e.delta, status: undefined }));
         break;
       case "tool":
-        updateLast((m) => ({
-          ...m,
-          status: `${e.label}…`,
-          activity: [...(m.activity ?? []), e.label],
-          // Căutările web rulează pe server: le marcăm direct ca făcute.
-          live: m.live && { ...m.live, tools: [...m.live.tools, { name: e.name, label: e.label, done: e.name === "web_search" }] },
-        }));
-        break;
-      case "tool_result":
-        updateLast((m) => {
-          if (!m.live) return m;
-          const tools = [...m.live.tools];
-          const i = tools.findIndex((t) => t.name === e.name && !t.done);
-          if (i >= 0) tools[i] = { ...tools[i], done: true };
-          return { ...m, live: { ...m.live, tools } };
-        });
+        updateLast((m) => ({ ...m, status: `${e.label}…`, activity: [...(m.activity ?? []), e.label] }));
         break;
       case "web_error":
-        updateLast((m) => ({ ...m, webErrors: [...(m.webErrors ?? []), e.code], live: m.live && { ...m.live, webErrors: [...m.live.webErrors, e.code] } }));
+        updateLast((m) => ({ ...m, webErrors: [...(m.webErrors ?? []), e.code] }));
         break;
       case "critic_start":
-        updateLast((m) => ({ ...m, critique: "", status: "Avocatul diavolului verifică…", live: live(m, { phase: "critic" }) }));
+        updateLast((m) => ({ ...m, critique: "", status: "Avocatul diavolului verifică…" }));
         break;
       case "critic":
         updateLast((m) => ({ ...m, critique: (m.critique ?? "") + e.delta, status: undefined }));
         break;
       case "done":
-        updateLast((m) => ({ ...m, webSources: e.webSources, usage: e.usage, webErrors: e.webErrors ?? m.webErrors, live: live(m, { phase: "gata", usage: e.usage, endedAt: Date.now() }) }));
+        updateLast((m) => ({ ...m, webSources: e.webSources, usage: e.usage, webErrors: e.webErrors ?? m.webErrors }));
         break;
       case "error":
-        updateLast((m) => ({ ...m, error: e.message, live: live(m, { phase: "eroare", endedAt: Date.now() }) }));
+        updateLast((m) => ({ ...m, error: e.message }));
+        break;
+      case "stopped":
+        updateLast((m) => ({ ...m, notice: "Oprit la cererea ta." }));
         break;
     }
   }
@@ -376,7 +459,7 @@ function ChatPage() {
               className="max-h-60 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-sm outline-none placeholder:text-muted"
             />
             {busy ? (
-              <button type="button" onClick={() => abortRef.current?.abort()} className="h-11 shrink-0 rounded-full border border-line px-4 text-sm">
+              <button type="button" onClick={() => void stop()} className="h-11 shrink-0 rounded-full border border-line px-4 text-sm">
                 Stop
               </button>
             ) : (
@@ -560,6 +643,7 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
           )}
 
           {m.error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{m.error}</div>}
+          {m.notice && <div className="rounded-lg border border-line bg-ink/40 px-3 py-2 text-xs text-muted">{m.notice}</div>}
 
           {showFollowUps && (
             <div className="flex flex-wrap gap-2 border-t border-line pt-3">

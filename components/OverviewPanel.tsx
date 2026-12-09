@@ -5,6 +5,7 @@ import { SPECIALIST_META } from "@/lib/types";
 import { IconBolt, IconCheck, IconCircle, IconSparkle } from "./Icons";
 import type { Overview } from "./useOverview";
 import { LivePanel, type Live } from "./LiveActivity";
+import { CreditsCard } from "./CreditsCard";
 
 const KB_TILES = ["sales", "marketing", "strategy", "ecommerce", "finance", "psychology"];
 
@@ -23,6 +24,8 @@ export function OverviewPanel({
   return (
     <div className="flex flex-col gap-4">
       <LivePanel live={live} />
+
+      <CreditsCard refresh={overview} />
 
       <section className="card p-4">
         <h3 className="mb-3 text-base font-semibold">Dashboard rapid</h3>
