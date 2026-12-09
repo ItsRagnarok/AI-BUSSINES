@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 import { anthropic } from "./anthropic";
 import { config } from "./config";
 import { SPECIALIST_IDS, SPECIALISTS, type SpecialistId } from "./specialists";
+import type { UsageTracker } from "./usage";
 
 const RouteSchema = z.object({
   specialists: z
@@ -35,7 +36,8 @@ export function fallbackRoute(message: string): Route {
   };
 }
 
-export async function routeMessage(message: string, recentContext: string): Promise<Route> {
+export async function routeMessage(message: string, recentContext: string, tracker?: UsageTracker): Promise<Route> {
+  const started = Date.now();
   try {
     const response = await anthropic().messages.parse({
       model: config.routerModel,
@@ -49,6 +51,7 @@ export async function routeMessage(message: string, recentContext: string): Prom
         },
       ],
     });
+    tracker?.record("router", response.model, response.usage, { durationMs: Date.now() - started });
     if (response.stop_reason === "refusal" || !response.parsed_output) return fallbackRoute(message);
     const route = response.parsed_output;
     const unique = [...new Set(route.specialists)].slice(0, 3) as SpecialistId[];

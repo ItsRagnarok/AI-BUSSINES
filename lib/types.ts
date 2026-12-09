@@ -44,7 +44,7 @@ export type ChatEvent =
   | { type: "tool_result"; name: string; label: string; ok: boolean }
   | { type: "critic_start" }
   | { type: "critic"; delta: string }
-  | { type: "done"; webSources: WebSourceRef[] }
+  | { type: "done"; webSources: WebSourceRef[]; usage?: UsageSummary }
   | { type: "error"; message: string };
 
 export interface StoredMessage {
@@ -58,6 +58,7 @@ export interface StoredMessage {
     toolsUsed?: string[];
     webSources?: WebSourceRef[];
     board?: boolean;
+    usage?: UsageSummary;
   };
   created_at: string;
 }
@@ -80,3 +81,17 @@ export const MEMORY_KINDS: Record<string, string> = {
   lectie: "Lecție",
   fapt: "Fapt / context",
 };
+
+// Costul unui răspuns (vezi lib/usage.ts).
+export interface UsageSummary {
+  total_usd: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  web_searches: number;
+  calls: number;
+  by_stage: Record<string, { usd: number; calls: number; input: number; output: number }>;
+  models: string[];
+  price_unknown_models: string[];
+}

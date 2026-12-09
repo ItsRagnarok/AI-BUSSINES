@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     if (error) throw error;
     return Response.json({ memory: data });
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
+    return Response.json({ error: describe(err) }, { status: 400 });
   }
 }
 
@@ -59,7 +59,7 @@ export async function PATCH(request: Request) {
     if (error) throw error;
     return Response.json({ memory: data });
   } catch (err) {
-    return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
+    return Response.json({ error: describe(err) }, { status: 400 });
   }
 }
 
@@ -69,4 +69,12 @@ export async function DELETE(request: Request) {
   const { error } = await db().from("memories").delete().eq("id", id);
   if (error) return Response.json({ error: error.message }, { status: 500 });
   return Response.json({ ok: true });
+}
+
+// Erorile Supabase sunt obiecte simple, nu Error: extragem mesajul.
+function describe(err: unknown): string {
+  const e = err as { code?: string; message?: string } | null;
+  if (e?.code === "23505") return "Există deja o memorie de acest tip cu același titlu. Editeaz-o pe cea existentă.";
+  if (e?.message) return e.message;
+  return String(err);
 }

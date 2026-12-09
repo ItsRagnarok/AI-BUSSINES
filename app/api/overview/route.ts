@@ -20,9 +20,16 @@ export async function GET() {
       .from("memories")
       .select("id, kind, title, due_date, created_at")
       .eq("status", "deschis")
+      .neq("kind", "obiectiv") // obiectivele au lista lor, altfel apar de două ori
       .order("created_at", { ascending: false })
       .limit(6),
-    supabase.from("memories").select("id, title, due_date").eq("kind", "obiectiv").order("created_at", { ascending: false }).limit(3),
+    supabase
+      .from("memories")
+      .select("id, title, due_date")
+      .eq("kind", "obiectiv")
+      .eq("status", "deschis")
+      .order("created_at", { ascending: false })
+      .limit(3),
     supabase.from("conversations").select("id", { count: "exact", head: true }),
     supabase.from("memories").select("id", { count: "exact", head: true }),
     supabase.from("sources").select("key", { count: "exact", head: true }),

@@ -12,7 +12,7 @@ import {
 } from "./decision-tools";
 import { formatLibrary, searchLibrary } from "./retrieval";
 import { SPECIALIST_IDS } from "./specialists";
-import { db } from "./supabase";
+import { saveMemory } from "./memory-save";
 
 // Unelte pe care Claude le poate apela. Calculele sunt făcute de cod,
 // determinist, ca să nu existe greșeli de aritmetică în sfaturile financiare.
@@ -228,18 +228,20 @@ const defs: ToolDef[] = [
       const jurnal = i.predictie
         ? `\nPredicție: ${i.predictie}${i.incredere_pct !== undefined ? ` (încredere ${i.incredere_pct}%)` : ""}`
         : "";
-      const { error } = await db()
-        .from("memories")
-        .insert({
-          kind: i.tip,
-          title: i.titlu,
-          content: i.continut + jurnal,
-          status: i.in_asteptare ? "deschis" : "inchis",
-          due_date: i.data_revizuire ?? null,
-          source: "ai",
-        });
-      if (error) throw new Error(error.message);
-      return JSON.stringify({ salvat: true });
+      const r = await saveMemory({
+        kind: i.tip,
+        title: i.titlu,
+        content: i.continut + jurnal,
+        open: i.in_asteptare,
+        dueDate: i.data_revizuire ?? null,
+      });
+      const note =
+        r.action === "creat"
+          ? "Memorie nouă creată."
+          : r.action === "actualizat"
+            ? `Exista deja „${r.title}”: am actualizat-o în loc să creez un duplicat.`
+            : `Exista deja „${r.title}” cu același conținut: nu am salvat nimic nou.`;
+      return JSON.stringify({ salvat: true, actiune: r.action, nota: note });
     },
   },
   {
@@ -279,7 +281,8 @@ export const WEB_SEARCH_TOOL: Anthropic.Beta.BetaWebSearchTool20260318 = {
   type: "web_search_20260318",
   name: "web_search",
   max_uses: 5,
-  user_location: { type: "approximate", country: "RO", timezone: "Europe/Bucharest" },
+  // Fără user_location: API-ul respinge country "RO" (400 „Country code RO is not
+  // supported”), ceea ce făcea ca orice cerere cu web să eșueze.
 };
 
 // Rulează o unealtă client-side. Inputul vine de la model: îl validăm întâi.

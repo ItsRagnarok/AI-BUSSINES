@@ -9,7 +9,7 @@ import { initialsOf, useIdentity } from "@/components/IdentityProvider";
 import { OverviewPanel } from "@/components/OverviewPanel";
 import { Shell } from "@/components/Shell";
 import { useOverview } from "@/components/useOverview";
-import { SPECIALIST_META, type ChatEvent, type ResearchMode, type SourceRef, type StoredMessage, type WebSourceRef } from "@/lib/types";
+import { SPECIALIST_META, type ChatEvent, type ResearchMode, type SourceRef, type StoredMessage, type UsageSummary, type WebSourceRef } from "@/lib/types";
 
 interface UiMessage {
   key: string;
@@ -18,6 +18,7 @@ interface UiMessage {
   specialists?: string[];
   sources?: SourceRef[];
   webSources?: WebSourceRef[];
+  usage?: UsageSummary;
   critique?: string;
   thinking?: string;
   activity?: string[];
@@ -64,6 +65,7 @@ function toUi(m: StoredMessage): UiMessage {
     specialists: m.metadata?.specialists,
     sources: m.metadata?.sources,
     webSources: m.metadata?.webSources,
+    usage: m.metadata?.usage,
     critique: m.metadata?.critique,
   };
 }
@@ -211,7 +213,7 @@ function ChatPage() {
         updateLast((m) => ({ ...m, critique: (m.critique ?? "") + e.delta, status: undefined }));
         break;
       case "done":
-        updateLast((m) => ({ ...m, webSources: e.webSources }));
+        updateLast((m) => ({ ...m, webSources: e.webSources, usage: e.usage }));
         break;
       case "error":
         updateLast((m) => ({ ...m, error: e.message }));
@@ -473,6 +475,8 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
             </div>
           )}
 
+          {m.usage && !m.streaming && <UsageLine usage={m.usage} />}
+
           {((m.sources && m.sources.length > 0) || (m.webSources && m.webSources.length > 0)) && !m.streaming && (
             <details className="text-xs text-muted">
               <summary className="cursor-pointer select-none">
@@ -528,5 +532,29 @@ export default function Page() {
     <Suspense>
       <ChatPage />
     </Suspense>
+  );
+}
+
+function fmtTokens(n: number): string {
+  return n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n);
+}
+
+const STAGE_LABEL: Record<string, string> = { router: "rutare", answer: "răspuns", critic: "critic", other: "altele" };
+
+function usd(n: number): string {
+  return "$" + n.toFixed(3);
+}
+
+// Costul real al răspunsului, din tokenii raportați de API.
+function UsageLine({ usage }: { usage: UsageSummary }) {
+  const input = usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens;
+  const stages = Object.entries(usage.by_stage)
+    .map(([k, v]) => `${STAGE_LABEL[k] ?? k} ${usd(v.usd)}${v.calls > 1 ? ` (${v.calls} pași)` : ""}`)
+    .join(" · ");
+  return (
+    <div className="text-[11px] text-muted/80" title={`Modele: ${usage.models.join(", ")}`}>
+      Cost ≈ {usd(usage.total_usd)} · {fmtTokens(input)} intrare / {fmtTokens(usage.output_tokens)} ieșire
+      {usage.web_searches > 0 ? ` · ${usage.web_searches} căutări web` : ""} · {stages}
+    </div>
   );
 }

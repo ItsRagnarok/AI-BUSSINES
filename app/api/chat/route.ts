@@ -7,6 +7,7 @@ import { SPECIALISTS, isSpecialistId, type SpecialistId } from "@/lib/specialist
 import { db } from "@/lib/supabase";
 import { TOOL_LABELS, WEB_SEARCH_TOOL, clientTools, runTool } from "@/lib/tools";
 import { shortCitation } from "@/lib/sources";
+import { UsageTracker } from "@/lib/usage";
 import type { ChatEvent, ChatRequest, SourceRef, WebSourceRef } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -91,12 +92,23 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
     .slice(-4)
     .map((m) => `${m.role === "user" ? "Utilizator" : "Advisor"}: ${m.content.slice(0, 800)}`)
     .join("\n");
-  const route = await routeMessage(message, recentContext);
+  const tracker = new UsageTracker();
+  const route = await routeMessage(message, recentContext, tracker);
   const manual = (body.specialists ?? []).filter(isSpecialistId);
   const specialists: SpecialistId[] = manual.length > 0 ? manual : route.specialists;
   const board = Boolean(body.board);
   const useWeb = body.research === "on" || (body.research !== "off" && route.needs_web);
 
+  const effort = route.complexity === "complex" || board ? "high" : "medium";
+  tracker.meta = {
+    specialists,
+    lead: specialists[0],
+    complexity: route.complexity,
+    effort,
+    board,
+    web: useWeb,
+    critic_requested: body.critic !== false,
+  };
   emit({ type: "meta", conversationId, specialists, title: isNew ? route.title : undefined, web: useWeb });
 
   // 2. RAG: bibliotecă + memorie, în paralel.
@@ -157,6 +169,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
   let container: string | undefined;
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
+    const started = Date.now();
     const stream = client.beta.messages.stream(
       {
         model: config.model,
@@ -164,7 +177,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
         betas: [FALLBACK_BETA],
         fallbacks: "default",
         thinking: { type: "adaptive", display: "summarized" },
-        output_config: { effort: route.complexity === "complex" || board ? "high" : "medium" },
+        output_config: { effort },
         system: [{ type: "text", text: ADVISOR_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
         tools,
         messages,
@@ -196,6 +209,11 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
 
     const final = await stream.finalMessage();
     if (final.container?.id) container = final.container.id;
+    tracker.record("answer", final.model, final.usage, {
+      iteration,
+      durationMs: Date.now() - started,
+      tools: final.content.filter((b) => b.type === "tool_use" || b.type === "server_tool_use").map((b) => (b as { name: string }).name),
+    });
 
     for (const block of final.content) {
       if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
@@ -235,6 +253,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
   if (wantCritic && !signal.aborted) {
     emit({ type: "critic_start" });
     critique = "";
+    const criticStarted = Date.now();
     const criticStream = client.beta.messages.stream(
       {
         model: config.criticModel,
@@ -257,25 +276,32 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
       emit({ type: "critic", delta });
     });
     const criticFinal = await criticStream.finalMessage();
+    tracker.record("critic", criticFinal.model, criticFinal.usage, { durationMs: Date.now() - criticStarted });
     if (criticFinal.stop_reason === "refusal") critique = undefined;
   }
 
   // 6. Salvăm conversația.
   const webList = [...webSources.values()];
-  const { error: insertErr } = await supabase.from("messages").insert([
+  tracker.meta.critic_ran = critique !== undefined;
+  tracker.meta.iterations = tracker.events.filter((e) => e.stage === "answer").length;
+  tracker.meta.tools_used = toolsUsed;
+  const usage = tracker.summary();
+  const { data: inserted, error: insertErr } = await supabase.from("messages").insert([
     { conversation_id: conversationId, role: "user", content: message, metadata: {} },
     {
       conversation_id: conversationId,
       role: "assistant",
       content: answer,
-      metadata: { specialists, sources, critique, toolsUsed, webSources: webList, board },
+      metadata: { specialists, sources, critique, toolsUsed, webSources: webList, board, usage },
     },
-  ]);
+  ]).select("id, role");
   if (insertErr) throw insertErr;
+  const assistantId = (inserted ?? []).find((r) => r.role === "assistant")?.id ?? null;
+  await tracker.persist(conversationId, assistantId as number | null);
   await supabase
     .from("conversations")
     .update({ updated_at: new Date().toISOString(), ...(isNew ? { title: route.title.slice(0, 80) } : {}) })
     .eq("id", conversationId);
 
-  emit({ type: "done", webSources: webList });
+  emit({ type: "done", webSources: webList, usage });
 }
