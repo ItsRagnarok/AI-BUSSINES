@@ -171,6 +171,14 @@ Stabilește înainte suma totală pe care ești dispus să o cedezi (diferența 
 - **Licitația e un setup (3-D), nu o tactică.** Dacă ajungi într-o licitație inversă pentru un produs diferențiat, ai pierdut deja la setup: nu ai convins utilizatorul și decidentul că produsul nu e o marfă.
 - **Prețul tău de rezervă trebuie calculat înainte, cu costurile reale ale clientului mare** (termen de plată lung, cerințe de securitate, rapoarte personalizate), nu doar cu prețul de listă.
 
+### Întrebări de pus achizițiilor înainte de a accepta formatul
+
+- „Ce criterii, în afară de preț, intră în evaluare și cu ce pondere?”
+- „Cum veți compara costul total pe 24 de luni, inclusiv implementarea și suportul?”
+- „Rezultatele pilotului fac parte din dosarul de evaluare?”
+
+Răspunsurile îți spun dacă e o licitație reală pe valoare sau o formalitate pentru a stoarce prețul furnizorului preferat.
+
 ### Când e acceptabil să participi
 
 Când produsul e standardizat (licențe fără implementare), volumul e mare și ai capacitate liberă. Când produsul cere implementare și adopție, licitația pe preț selectează furnizorul cel mai dispus să taie din exact ce asigură succesul.
@@ -190,6 +198,10 @@ Fundamentul „Negocierea în vânzări B2B” folosește tehnicile popularizate
 
 - **Formulele aplicate mecanic** (etichete repetate, „ar fi o idee proastă să…”) pot fi percepute ca manipulare de un interlocutor care le cunoaște; în nișe mici, cărțile populare sunt citite.
 - **Transferul de context:** o negociere cu ostatici e unică și cu miză vitală; o relație B2B e repetată și comercială. Teoria jocurilor repetate (secțiunea anterioară) sugerează că încrederea pe termen lung cântărește mai mult decât câștigul unei runde.
+
+### Cum combini cu dovezile mai solide
+
+O întrebare calibrată bună produce exact informațiile de care ai nevoie în fișa de pregătire: BATNA lor („ce alte variante analizați?”), prețul lor de rezervă („ce buget ar face decizia ușoară?”) și subiectele integrative („ce v-ar ajuta mai mult: termenul de plată sau startul rapid?”). Tehnica e D; informația obținută alimentează deciziile susținute de dovezi B.
 
 ### Regula de folosire
 
@@ -302,7 +314,7 @@ C, prezentat ca MESO, plus mișcarea de setup: înainte de întâlnirea cu achiz
 ### Moduri de eșec
 
 - **Licitația devine reală:** cercetarea pe licitații inverse sugerează că o scădere mare de preț vizibilă deteriorează relația — poți spune asta direct: „Prețul minim din licitație nu va include echipa de suport care a făcut pilotul să funcționeze.”
-- **Cedezi pe termenul de plată fără să-l calculezi:** 90 de zile cu un client mare care întârzie plata poate crea o problemă de cash-flow pentru o firmă mică. Vezi fundamentul „Cash-flow și profitabilitate”.
+- **Cedezi pe termenul de plată fără să-l calculezi:** 90 de zile cu un client mare care întârzie plata poate crea o problemă de cash-flow pentru o firmă mică. Vezi fundamentul „Cash flow și profitabilitate”.
 - **Confunzi furia regizată a achizițiilor cu informație despre limita lor** (vezi secțiunea despre emoții).
 
 ## Scenariul 3: parteneriat de distribuție

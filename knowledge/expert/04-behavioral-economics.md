@@ -10,7 +10,7 @@ tags: [economie-comportamentala, aversiune-la-pierdere, efect-de-inzestrare, con
 # Economia comportamentală aplicată
 
 > **Când folosești modulul:** când proiectezi prețuri, pachete, perioade de probă, frecvența de facturare, opțiunile preselectate sau un funnel de e-commerce și vrei să știi ce efecte comportamentale sunt solide, ce mărime au în realitate și cum le transformi în teste A/B, nu în certitudini.
-> **Legătură cu fundamentele:** extinde „Psihologia cumpărătorului” (aversiunea la pierdere, ancorarea, momeala, contabilitatea mentală, efectul de înzestrare — explicate acolo pe scurt), „Unit economics” și „CRO și conversii”. Partea de persuasiune în conversația de vânzare e tratată în „Psihologia avansată a vânzării”.
+> **Legătură cu fundamentele:** extinde „Psihologia cumpărătorului” (aversiunea la pierdere, ancorarea, momeala, contabilitatea mentală, efectul de înzestrare — explicate acolo pe scurt), „Unit economics” și „CRO și conversii pentru magazine online”. Partea de persuasiune în conversația de vânzare e tratată în „Psihologia avansată a vânzării”.
 
 ## Teoria perspectivei și aversiunea la pierdere: ce e solid și ce e contestat
 
@@ -187,6 +187,8 @@ Ancorarea în sine (o cifră inițială influențează estimările) este unul di
 - În ofertă, ancorează cu cifre informative: costul problemei calculat împreună cu clientul, apoi prețul (fundamentul „Negocierea în vânzări B2B” explică ordinea).
 - Pentru ancorarea în negociere (prima ofertă), vezi „Știința negocierii”: acolo dovezile sunt mai solide, pentru că prima ofertă e și informație despre așteptări.
 - Nu raporta în pitch-uri „ancorarea crește prețul plătit cu X%” pe baza studiilor de laborator.
+- **E-commerce:** prețul vechi tăiat este o ancoră informativă doar dacă a fost practicat real; afișarea reducerilor față de un preț anterior are reguli specifice în UE (de verificat la data aplicării). O ancoră falsă pică și testul-limită etic din „Psihologia avansată a vânzării”.
+- **Ordinea pachetelor:** dacă afișezi întâi pachetul scump, el funcționează ca ancoră relevantă doar când e un produs real; altfel ești în zona ancorelor arbitrare, cu efect incert.
 
 ## Prețuri terminate în 9 și costuri irecuperabile: idei populare cu verificare incompletă
 
@@ -246,6 +248,10 @@ Un articol din 2012 a raportat, prin experimente de laborator și un experiment 
 4. **Cărțile populare rămân în urmă.** Multe cărți de business citează încă studii retrase sau nereplicate; ediția cărții nu se actualizează când literatura se schimbă.
 
 ### Ce rămâne folosibil
+
+### Lista rapidă de verificare a unei surse
+
+1. Există o meta-analiză sau o replicare preînregistrată? 2. Studiul a măsurat comportament (cumpărare, plată) sau intenții? 3. Eșantionul are sute sau zeci de participanți? 4. Există o notă de corecție sau de retragere pe pagina editorului? 5. Autorii au interes comercial în rezultat?
 
 Efectele cu meta-analize și replicări multinaționale (tiparele teoriei perspectivei, opțiunile implicite, efectul de înzestrare în procedurile clasice) rămân baze rezonabile pentru **ipoteze**. Testul propriu rămâne arbitrul final.
 
