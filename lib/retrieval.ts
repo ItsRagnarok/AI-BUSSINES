@@ -24,7 +24,14 @@ export interface MemoryItem {
   status: string;
   due_date?: string | null;
   pinned?: boolean;
+  business_id?: string | null;
   created_at: string;
+}
+
+// Memoriile generale (fără afacere) plus cele ale afacerii alese.
+// Fără afacere aleasă: toate.
+function inScope(m: MemoryItem, businessId: string | null): boolean {
+  return !businessId || !m.business_id || m.business_id === businessId;
 }
 
 // Caută în bibliotecă cu mai multe interogări (rescrise de router), apoi
@@ -80,33 +87,36 @@ async function attachCitations(chunks: RetrievedChunk[]): Promise<void> {
 
 // Memoria de bază, mereu inclusă: profil, obiective, decizii/experimente
 // deschise, elemente fixate și cele mai recente înregistrări.
-export async function loadCoreMemory(): Promise<MemoryItem[]> {
+export async function loadCoreMemory(businessId: string | null = null): Promise<MemoryItem[]> {
   const supabase = db();
+  const fields = "id, kind, title, content, status, due_date, pinned, business_id, created_at";
   const [core, recent] = await Promise.all([
     supabase
       .from("memories")
-      .select("id, kind, title, content, status, due_date, pinned, created_at")
+      .select(fields)
       .or("kind.eq.profil,kind.eq.obiectiv,status.eq.deschis,pinned.eq.true")
       .order("created_at", { ascending: false })
-      .limit(40),
-    supabase
-      .from("memories")
-      .select("id, kind, title, content, status, due_date, pinned, created_at")
-      .order("created_at", { ascending: false })
-      .limit(12),
+      .limit(100),
+    supabase.from("memories").select(fields).order("created_at", { ascending: false }).limit(40),
   ]);
   if (core.error) throw core.error;
   if (recent.error) throw recent.error;
   const map = new Map<string, MemoryItem>();
-  for (const m of [...(core.data ?? []), ...(recent.data ?? [])]) map.set(m.id, m);
+  for (const m of (core.data ?? []) as MemoryItem[]) if (inScope(m, businessId)) map.set(m.id, m);
+  let added = 0;
+  for (const m of (recent.data ?? []) as MemoryItem[]) {
+    if (added >= 12 || map.has(m.id) || !inScope(m, businessId)) continue;
+    map.set(m.id, m);
+    added++;
+  }
   return [...map.values()];
 }
 
-export async function searchMemories(queries: string[], limit = 6): Promise<MemoryItem[]> {
+export async function searchMemories(queries: string[], limit = 6, businessId: string | null = null): Promise<MemoryItem[]> {
   const supabase = db();
   const lists = await Promise.all(
     queries.map(async (q) => {
-      const { data, error } = await supabase.rpc("match_memories", { query_text: q, match_count: limit });
+      const { data, error } = await supabase.rpc("match_memories", { query_text: q, match_count: limit, filter_business: businessId });
       if (error) throw error;
       return (data ?? []) as MemoryItem[];
     }),
@@ -147,7 +157,8 @@ export function formatLibrary(chunks: RetrievedChunk[]): string {
   return `<biblioteca>\n${items}\n</biblioteca>`;
 }
 
-export function formatMemory(items: MemoryItem[]): string {
+// businessNames: id → nume, ca modelul să știe de care afacere ține fiecare memorie.
+export function formatMemory(items: MemoryItem[], businessNames: Map<string, string> = new Map()): string {
   if (items.length === 0) return "<memorie>(goală — încă nu știu nimic despre afacerile utilizatorului)</memorie>";
   const order = ["profil", "obiectiv", "decizie", "experiment", "lectie", "fapt"];
   const sorted = [...items].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
@@ -156,7 +167,8 @@ export function formatMemory(items: MemoryItem[]): string {
     const today = new Date().toISOString().slice(0, 10);
     const overdue = m.due_date && m.due_date < today && m.status === "deschis" ? " [TERMEN DEPĂȘIT]" : "";
     const due = m.due_date ? ` (termen: ${m.due_date})${overdue}` : "";
-    return `- [${m.kind}]${status}${due} ${escapeXml(m.title)} (${m.created_at.slice(0, 10)}): ${escapeXml(m.content)}`;
+    const biz = m.business_id ? ` [afacere: ${escapeXml(businessNames.get(m.business_id) ?? "?")}]` : "";
+    return `- [${m.kind}]${biz}${status}${due} ${escapeXml(m.title)} (${m.created_at.slice(0, 10)}): ${escapeXml(m.content)}`;
   });
   return `<memorie>\n${lines.join("\n")}\n</memorie>`;
 }

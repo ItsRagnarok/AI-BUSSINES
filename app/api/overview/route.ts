@@ -1,5 +1,6 @@
 import { config } from "@/lib/config";
 import { embeddingsEnabled } from "@/lib/embeddings";
+import { isUuid } from "@/lib/businesses";
 import { db } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -12,24 +13,25 @@ function modelLabel(id: string): string {
 }
 
 // Date reale pentru panoul lateral: nimic inventat, doar ce există în baza de date.
-export async function GET() {
+// ?business=<id> → acțiunile și obiectivele generale plus cele ale afacerii.
+export async function GET(request: Request) {
   const supabase = db();
+  const business = new URL(request.url).searchParams.get("business");
+  const scope = isUuid(business) ? `business_id.is.null,business_id.eq.${business}` : null;
   const [docs, open, goals, conversations, memoriesCount, sourcesCount] = await Promise.all([
     supabase.from("documents").select("specialist, chunk_count, layer"),
-    supabase
-      .from("memories")
-      .select("id, kind, title, due_date, created_at")
-      .eq("status", "deschis")
-      .neq("kind", "obiectiv") // obiectivele au lista lor, altfel apar de două ori
-      .order("created_at", { ascending: false })
-      .limit(6),
-    supabase
-      .from("memories")
-      .select("id, title, due_date")
-      .eq("kind", "obiectiv")
-      .eq("status", "deschis")
-      .order("created_at", { ascending: false })
-      .limit(3),
+    (() => {
+      const q = supabase
+        .from("memories")
+        .select("id, kind, title, due_date, created_at")
+        .eq("status", "deschis")
+        .neq("kind", "obiectiv"); // obiectivele au lista lor, altfel apar de două ori
+      return (scope ? q.or(scope) : q).order("created_at", { ascending: false }).limit(6);
+    })(),
+    (() => {
+      const q = supabase.from("memories").select("id, title, due_date").eq("kind", "obiectiv").eq("status", "deschis");
+      return (scope ? q.or(scope) : q).order("created_at", { ascending: false }).limit(3);
+    })(),
     supabase.from("conversations").select("id", { count: "exact", head: true }),
     supabase.from("memories").select("id", { count: "exact", head: true }),
     supabase.from("sources").select("key", { count: "exact", head: true }),

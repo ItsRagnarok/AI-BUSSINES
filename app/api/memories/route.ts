@@ -1,12 +1,17 @@
 import { MEMORY_KINDS } from "@/lib/types";
+import { isUuid } from "@/lib/businesses";
 import { db } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 
-const FIELDS = "id, kind, title, content, status, due_date, pinned, source, created_at";
+const FIELDS = "id, kind, title, content, status, due_date, pinned, source, business_id, created_at";
 
-export async function GET() {
-  const { data, error } = await db().from("memories").select(FIELDS).order("created_at", { ascending: false }).limit(500);
+// ?business=<id> → memoriile generale plus cele ale afacerii; fără parametru → toate.
+export async function GET(request: Request) {
+  const business = new URL(request.url).searchParams.get("business");
+  let query = db().from("memories").select(FIELDS);
+  if (isUuid(business)) query = query.or(`business_id.is.null,business_id.eq.${business}`);
+  const { data, error } = await query.order("created_at", { ascending: false }).limit(500);
   if (error) return Response.json({ error: error.message }, { status: 500 });
   return Response.json({ memories: data });
 }
@@ -19,6 +24,7 @@ interface MemoryBody {
   status?: string;
   due_date?: string | null;
   pinned?: boolean;
+  business_id?: string | null;
 }
 
 function clean(body: MemoryBody) {
@@ -35,6 +41,10 @@ function clean(body: MemoryBody) {
   }
   if (body.due_date !== undefined) row.due_date = body.due_date || null;
   if (body.pinned !== undefined) row.pinned = Boolean(body.pinned);
+  if (body.business_id !== undefined) {
+    if (body.business_id !== null && !isUuid(body.business_id)) throw new Error("Afacere invalidă");
+    row.business_id = body.business_id;
+  }
   return row;
 }
 

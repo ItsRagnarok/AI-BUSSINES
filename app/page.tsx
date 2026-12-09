@@ -7,6 +7,8 @@ import { Logo, Mountains } from "@/components/Logo";
 import { Markdown } from "@/components/Markdown";
 import { initialsOf, useIdentity } from "@/components/IdentityProvider";
 import { OverviewPanel } from "@/components/OverviewPanel";
+import { useBusiness } from "@/components/BusinessProvider";
+import { newLive, type Live } from "@/components/LiveActivity";
 import { Shell } from "@/components/Shell";
 import { useOverview } from "@/components/useOverview";
 import { SPECIALIST_META, type ChatEvent, type ResearchMode, type SourceRef, type StoredMessage, type UsageSummary, type WebSourceRef } from "@/lib/types";
@@ -19,6 +21,9 @@ interface UiMessage {
   sources?: SourceRef[];
   webSources?: WebSourceRef[];
   usage?: UsageSummary;
+  web?: boolean;
+  webErrors?: string[];
+  live?: Live;
   critique?: string;
   thinking?: string;
   activity?: string[];
@@ -31,6 +36,7 @@ interface ConversationItem {
   id: string;
   title: string;
   updated_at: string;
+  business_id: string | null;
 }
 
 const EXAMPLES = [
@@ -45,7 +51,7 @@ const FOLLOW_UPS = [
   { label: "📋 Plan detaliat", prompt: "Transformă recomandarea de mai sus într-un plan detaliat pe săptămâni, cu sarcini, responsabil, cifre țintă și cum măsor progresul." },
   { label: "📞 Script apel", prompt: "Scrie-mi scriptul de apel la rece pentru asta: deschidere, întrebări de calificare, răspunsuri la 3 obiecții probabile și închiderea cu următorul pas." },
   { label: "✉️ Email template", prompt: "Scrie o secvență de 3 emailuri (cold + 2 follow-up) pentru asta, scurte, personalizabile, cu subiecte și CTA clar." },
-  { label: "📊 Analiză concurență", prompt: "Fă o analiză de concurență pentru asta: cine sunt jucătorii relevanți, prețuri, poziționare, slăbiciuni și unghiul meu diferențiator. Caută pe web dacă e nevoie." },
+  { label: "📊 Analiză concurență", prompt: "Fă o analiză de concurență pentru asta: cine sunt jucătorii relevanți, prețuri, poziționare, slăbiciuni și unghiul meu diferențiator. Caută pe web prețurile și ofertele actuale." },
   { label: "🧮 Verifică cifrele", prompt: "Verifică cifrele din planul de mai sus cu calculatoarele: unit economics, break-even și funnel-ul invers. Arată-mi ipotezele și scenariile pesimist/realist/optimist." },
 ];
 
@@ -66,6 +72,8 @@ function toUi(m: StoredMessage): UiMessage {
     sources: m.metadata?.sources,
     webSources: m.metadata?.webSources,
     usage: m.metadata?.usage,
+    web: m.metadata?.web,
+    webErrors: m.metadata?.webErrors,
     critique: m.metadata?.critique,
   };
 }
@@ -75,6 +83,10 @@ function ChatPage() {
   const params = useSearchParams();
   const conversationParam = params.get("c");
   const { overview, reload: reloadOverview } = useOverview();
+  const { current: business, businesses, select: selectBusiness } = useBusiness();
+  const businessId = business?.id ?? null;
+  // Afacerea conversației deschise (poate diferi de cea aleasă, dacă e „Toate”).
+  const [convBusiness, setConvBusiness] = useState<string | null>(null);
 
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(conversationParam);
@@ -90,9 +102,9 @@ function ChatPage() {
   const justCreated = useRef<string | null>(null);
 
   const loadConversations = useCallback(async () => {
-    const res = await fetch("/api/conversations");
+    const res = await fetch(`/api/conversations${businessId ? `?business=${businessId}` : ""}`);
     if (res.ok) setConversations((await res.json()).conversations ?? []);
-  }, []);
+  }, [businessId]);
 
   useEffect(() => {
     loadConversations();
@@ -102,14 +114,30 @@ function ChatPage() {
     setConversationId(conversationParam);
     if (!conversationParam) {
       setMessages([]);
+      setConvBusiness(null);
       return;
     }
     if (justCreated.current === conversationParam) return;
     (async () => {
       const res = await fetch(`/api/conversations/${conversationParam}`);
-      if (res.ok) setMessages(((await res.json()).messages as StoredMessage[]).map(toUi));
+      if (!res.ok) return;
+      const json = await res.json();
+      setMessages((json.messages as StoredMessage[]).map(toUi));
+      setConvBusiness(json.businessId ?? null);
     })();
   }, [conversationParam]);
+
+  // Schimbi afacerea: o conversație a altei afaceri se închide (sfaturile ei
+  // au alt context). Pe „Toate afacerile” rămâne deschisă.
+  const prevBusiness = useRef(businessId);
+  useEffect(() => {
+    if (prevBusiness.current === businessId) return;
+    prevBusiness.current = businessId;
+    if (businessId && conversationParam && convBusiness !== businessId) {
+      justCreated.current = null;
+      router.push("/");
+    }
+  }, [businessId, conversationParam, convBusiness, router]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -135,7 +163,7 @@ function ChatPage() {
     setMessages((prev) => [
       ...prev,
       { key: `u${now}`, role: "user", content: message },
-      { key: `a${now}`, role: "assistant", content: "", streaming: true, status: "Pornesc…", activity: [] },
+      { key: `a${now}`, role: "assistant", content: "", streaming: true, status: "Pornesc…", activity: [], live: newLive(critic) },
     ]);
     requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight }));
 
@@ -145,7 +173,7 @@ function ChatPage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId, message, critic, board, research }),
+        body: JSON.stringify({ conversationId, message, critic, board, research, businessId }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -168,10 +196,15 @@ function ChatPage() {
       }
     } catch (err) {
       if (!(err instanceof DOMException && err.name === "AbortError")) {
-        updateLast((m) => ({ ...m, error: err instanceof Error ? err.message : String(err) }));
+        updateLast((m) => ({ ...m, error: err instanceof Error ? err.message : String(err), live: m.live && { ...m.live, phase: "eroare" } }));
       }
     } finally {
-      updateLast((m) => ({ ...m, streaming: false, status: undefined }));
+      updateLast((m) => ({
+        ...m,
+        streaming: false,
+        status: undefined,
+        live: m.live && { ...m.live, phase: m.live.phase === "eroare" || m.error ? "eroare" : "gata", endedAt: m.live.endedAt ?? Date.now() },
+      }));
       setBusy(false);
       abortRef.current = null;
       loadConversations();
@@ -180,20 +213,22 @@ function ChatPage() {
   }
 
   function handleEvent(e: ChatEvent) {
+    const live = (m: UiMessage, patch: Partial<Live>): Live | undefined => (m.live ? { ...m.live, ...patch } : undefined);
     switch (e.type) {
       case "status":
         updateLast((m) => ({ ...m, status: e.message }));
         break;
       case "meta":
-        updateLast((m) => ({ ...m, specialists: e.specialists }));
+        updateLast((m) => ({ ...m, specialists: e.specialists, web: e.web, live: live(m, { phase: "cautare", specialists: e.specialists, web: e.web, business: e.business ?? null }) }));
         if (!conversationId) {
           justCreated.current = e.conversationId;
           setConversationId(e.conversationId);
+          setConvBusiness(businessId);
           router.replace(`/?c=${e.conversationId}`, { scroll: false });
         }
         break;
       case "sources":
-        updateLast((m) => ({ ...m, sources: e.sources }));
+        updateLast((m) => ({ ...m, sources: e.sources, live: live(m, { phase: "raspuns", library: e.sources.length, memories: e.memories }) }));
         break;
       case "thinking":
         updateLast((m) => ({ ...m, thinking: (m.thinking ?? "") + e.delta, status: "Gândesc…" }));
@@ -202,21 +237,37 @@ function ChatPage() {
         updateLast((m) => ({ ...m, content: m.content + e.delta, status: undefined }));
         break;
       case "tool":
-        updateLast((m) => ({ ...m, status: `${e.label}…`, activity: [...(m.activity ?? []), e.label] }));
+        updateLast((m) => ({
+          ...m,
+          status: `${e.label}…`,
+          activity: [...(m.activity ?? []), e.label],
+          // Căutările web rulează pe server: le marcăm direct ca făcute.
+          live: m.live && { ...m.live, tools: [...m.live.tools, { name: e.name, label: e.label, done: e.name === "web_search" }] },
+        }));
         break;
       case "tool_result":
+        updateLast((m) => {
+          if (!m.live) return m;
+          const tools = [...m.live.tools];
+          const i = tools.findIndex((t) => t.name === e.name && !t.done);
+          if (i >= 0) tools[i] = { ...tools[i], done: true };
+          return { ...m, live: { ...m.live, tools } };
+        });
+        break;
+      case "web_error":
+        updateLast((m) => ({ ...m, webErrors: [...(m.webErrors ?? []), e.code], live: m.live && { ...m.live, webErrors: [...m.live.webErrors, e.code] } }));
         break;
       case "critic_start":
-        updateLast((m) => ({ ...m, critique: "", status: "Avocatul diavolului verifică…" }));
+        updateLast((m) => ({ ...m, critique: "", status: "Avocatul diavolului verifică…", live: live(m, { phase: "critic" }) }));
         break;
       case "critic":
         updateLast((m) => ({ ...m, critique: (m.critique ?? "") + e.delta, status: undefined }));
         break;
       case "done":
-        updateLast((m) => ({ ...m, webSources: e.webSources, usage: e.usage }));
+        updateLast((m) => ({ ...m, webSources: e.webSources, usage: e.usage, webErrors: e.webErrors ?? m.webErrors, live: live(m, { phase: "gata", usage: e.usage, endedAt: Date.now() }) }));
         break;
       case "error":
-        updateLast((m) => ({ ...m, error: e.message }));
+        updateLast((m) => ({ ...m, error: e.message, live: live(m, { phase: "eroare", endedAt: Date.now() }) }));
         break;
     }
   }
@@ -266,11 +317,13 @@ function ChatPage() {
 
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
   const empty = messages.length === 0;
+  const convBusinessName = convBusiness ? businesses.find((b) => b.id === convBusiness)?.name : undefined;
+  const heroBusiness = conversationId ? (convBusinessName ?? null) : (business?.name ?? null);
 
   return (
-    <Shell sidebar={sidebar} aside={<OverviewPanel overview={overview} onResolve={resolveItem} onAsk={send} />}>
+    <Shell sidebar={sidebar} aside={<OverviewPanel overview={overview} onResolve={resolveItem} onAsk={send} live={lastAssistant?.live} />}>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <Hero big={empty} model={overview?.model} />
+        <Hero big={empty} model={overview?.model} business={heroBusiness} onClearBusiness={business ? () => selectBusiness(null) : undefined} />
         <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pb-6">
           {empty && <Examples onPick={(t) => send(t)} />}
           {messages.map((m) =>
@@ -286,18 +339,19 @@ function ChatPage() {
       <div className="px-4 pb-4 pt-2">
         <div className="mx-auto max-w-3xl">
           <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-            <Toggle on={critic} onClick={() => setCritic(!critic)} label="😈 Avocatul diavolului" />
-            <Toggle on={board} onClick={() => setBoard(!board)} label="🏛️ Board meeting" />
-            <select
-              value={research}
-              onChange={(e) => setResearch(e.target.value as ResearchMode)}
-              className="fx rounded-full border border-line bg-panel px-3 py-1 text-muted"
-              title="Căutare pe internet"
-            >
-              <option value="auto">🌐 Web: automat</option>
-              <option value="on">🌐 Web: mereu</option>
-              <option value="off">🌐 Web: oprit</option>
-            </select>
+            <WebSwitch value={research} onChange={setResearch} />
+            <Toggle
+              on={board}
+              onClick={() => setBoard(!board)}
+              label="🏛️ Board meeting"
+              hint="Fiecare expert ales își spune poziția separat, cu dezacorduri, apoi Master Advisor face sinteza. Răspuns mai lung și mai scump."
+            />
+            <Toggle
+              on={critic}
+              onClick={() => setCritic(!critic)}
+              label="😈 Avocatul diavolului"
+              hint="După răspuns, un al doilea pas caută ipotezele fragile, riscurile și alternativa ignorată."
+            />
           </div>
           <form
             onSubmit={(e) => {
@@ -336,7 +390,7 @@ function ChatPage() {
   );
 }
 
-function Hero({ big, model }: { big: boolean; model?: string }) {
+function Hero({ big, model, business, onClearBusiness }: { big: boolean; model?: string; business: string | null; onClearBusiness?: () => void }) {
   const { userName } = useIdentity();
   const first = userName.split(/[\s-]+/)[0];
   return (
@@ -347,6 +401,16 @@ function Hero({ big, model }: { big: boolean; model?: string }) {
           <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
           Online{model ? ` · ${model}` : ""}
         </div>
+        {business && (
+          <div className="ml-2 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/15 px-3 py-1 text-xs text-[#dcd8ff]">
+            Lucrăm pe: <b className="text-white">{business}</b>
+            {onClearBusiness && (
+              <button onClick={onClearBusiness} className="text-muted hover:text-white" title="Înapoi la toate afacerile" aria-label="Toate afacerile">
+                ✕
+              </button>
+            )}
+          </div>
+        )}
         {big && (
           <div className="mt-8 flex items-center gap-5">
             <div className="hidden sm:block">
@@ -366,15 +430,46 @@ function Hero({ big, model }: { big: boolean; model?: string }) {
   );
 }
 
-function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+// Comutator cu starea scrisă pe el: PORNIT / OPRIT, nu doar culoarea.
+function Toggle({ on, onClick, label, hint }: { on: boolean; onClick: () => void; label: string; hint: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`fx rounded-full border px-3 py-1 transition ${on ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted hover:text-white"}`}
+      title={hint}
+      aria-pressed={on}
+      className={`fx inline-flex items-center gap-2 rounded-full border py-1 pl-3 pr-1 transition ${on ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted hover:text-white"}`}
     >
       {label}
+      <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${on ? "bg-emerald-500/25 text-emerald-200" : "bg-ink/60 text-muted"}`}>{on ? "PORNIT" : "OPRIT"}</span>
     </button>
+  );
+}
+
+const WEB_MODES: { value: ResearchMode; label: string; hint: string }[] = [
+  { value: "auto", label: "Auto", hint: "Caută pe web doar când întrebarea are nevoie de date actuale (prețuri, concurenți, știri) sau când scrii „caută pe web”." },
+  { value: "on", label: "Pornit", hint: "Caută pe web la fiecare întrebare." },
+  { value: "off", label: "Oprit", hint: "Doar biblioteca, memoria și calculele." },
+];
+
+function WebSwitch({ value, onChange }: { value: ResearchMode; onChange: (v: ResearchMode) => void }) {
+  return (
+    <div className="fx inline-flex items-center gap-1 rounded-full border border-line py-0.5 pl-3 pr-0.5 text-muted" role="radiogroup" aria-label="Căutare web">
+      🌐 Web
+      {WEB_MODES.map((m) => (
+        <button
+          key={m.value}
+          type="button"
+          role="radio"
+          aria-checked={value === m.value}
+          title={m.hint}
+          onClick={() => onChange(m.value)}
+          className={`rounded-full px-2 py-0.5 text-[11px] transition ${value === m.value ? (m.value === "off" ? "bg-ink/70 text-white" : "bg-accent/30 font-semibold text-white") : "hover:text-white"}`}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -475,7 +570,13 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
             </div>
           )}
 
-          {m.usage && !m.streaming && <UsageLine usage={m.usage} />}
+          {!m.streaming && m.webErrors && m.webErrors.length > 0 && (
+            <div className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              Căutarea web a eșuat ({[...new Set(m.webErrors)].join(", ")}). Ce e mai sus vine din bibliotecă, memorie și cunoștințe generale.
+            </div>
+          )}
+
+          {m.usage && !m.streaming && <UsageLine usage={m.usage} web={m.web} />}
 
           {((m.sources && m.sources.length > 0) || (m.webSources && m.webSources.length > 0)) && !m.streaming && (
             <details className="text-xs text-muted">
@@ -546,7 +647,7 @@ function usd(n: number): string {
 }
 
 // Costul real al răspunsului, din tokenii raportați de API.
-function UsageLine({ usage }: { usage: UsageSummary }) {
+function UsageLine({ usage, web }: { usage: UsageSummary; web?: boolean }) {
   const input = usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens;
   const stages = Object.entries(usage.by_stage)
     .map(([k, v]) => `${STAGE_LABEL[k] ?? k} ${usd(v.usd)}${v.calls > 1 ? ` (${v.calls} pași)` : ""}`)
@@ -554,7 +655,7 @@ function UsageLine({ usage }: { usage: UsageSummary }) {
   return (
     <div className="text-[11px] text-muted/80" title={`Modele: ${usage.models.join(", ")}`}>
       Cost ≈ {usd(usage.total_usd)} · {fmtTokens(input)} intrare / {fmtTokens(usage.output_tokens)} ieșire
-      {usage.web_searches > 0 ? ` · ${usage.web_searches} căutări web` : ""} · {stages}
+      {usage.web_searches > 0 ? ` · ${usage.web_searches} căutări web` : web ? " · web pornit, nicio căutare făcută" : ""} · {stages}
     </div>
   );
 }

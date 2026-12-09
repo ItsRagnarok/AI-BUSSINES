@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SPECIALIST_META } from "@/lib/types";
 import { IconBolt, IconCheck, IconCircle, IconSparkle } from "./Icons";
 import type { Overview } from "./useOverview";
+import { LivePanel, type Live } from "./LiveActivity";
 
 const KB_TILES = ["sales", "marketing", "strategy", "ecommerce", "finance", "psychology"];
 
@@ -11,14 +12,18 @@ export function OverviewPanel({
   overview,
   onResolve,
   onAsk,
+  live,
 }: {
   overview: Overview | null;
   onResolve: (id: string) => void;
   onAsk: (prompt: string) => void;
+  live?: Live;
 }) {
   const s = overview?.stats;
   return (
     <div className="flex flex-col gap-4">
+      <LivePanel live={live} />
+
       <section className="card p-4">
         <h3 className="mb-3 text-base font-semibold">Dashboard rapid</h3>
         <div className="grid grid-cols-3 gap-2">

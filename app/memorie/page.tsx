@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Shell } from "@/components/Shell";
+import { useBusiness } from "@/components/BusinessProvider";
 import { MEMORY_KINDS } from "@/lib/types";
 
 interface Memory {
@@ -13,6 +14,7 @@ interface Memory {
   due_date: string | null;
   pinned: boolean;
   source: string;
+  business_id: string | null;
   created_at: string;
 }
 
@@ -33,11 +35,16 @@ export default function MemoryPage() {
   const [content, setContent] = useState("");
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { businesses, current } = useBusiness();
+  // Afacerea unei memorii noi: cea aleasă acum, sau „general” (despre tine).
+  const [target, setTarget] = useState<string>("");
+  useEffect(() => setTarget(current?.id ?? ""), [current?.id]);
+  const businessName = (id: string | null) => (id ? (businesses.find((b) => b.id === id)?.name ?? "?") : null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/memories");
+    const res = await fetch(`/api/memories${current ? `?business=${current.id}` : ""}`);
     if (res.ok) setItems((await res.json()).memories ?? []);
-  }, []);
+  }, [current]);
 
   useEffect(() => {
     load();
@@ -49,7 +56,7 @@ export default function MemoryPage() {
     const res = await fetch("/api/memories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind, title, content, status: open ? "deschis" : "inchis" }),
+      body: JSON.stringify({ kind, title, content, status: open ? "deschis" : "inchis", business_id: target || null }),
     });
     if (!res.ok) {
       setError((await res.json()).error);
@@ -83,6 +90,15 @@ export default function MemoryPage() {
           <p className="mt-1 text-sm text-muted">
             Ce știe advisorul despre tine: afaceri, obiective, decizii, experimente și lecții. Profilul, obiectivele și tot ce e „în așteptare” intră în fiecare răspuns.
             Restul e căutat după relevanță. Advisorul adaugă singur aici deciziile și rezultatele pe care i le spui.
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            {current ? (
+              <>
+                Afișez memoria pentru <b className="text-white">{current.name}</b> plus ce e general (despre tine). Celelalte afaceri nu apar aici și nici în sfaturile pentru {current.name}.
+              </>
+            ) : (
+              <>Afișez memoria tuturor afacerilor. Alege o afacere din stânga ca să vezi doar ce ține de ea.</>
+            )}
           </p>
 
           {openItems.length > 0 && (
@@ -118,6 +134,19 @@ export default function MemoryPage() {
               className="rounded-lg border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent-2"
             />
             <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+                className="rounded-lg border border-line bg-ink px-2 py-1.5 text-xs outline-none focus:border-accent-2"
+                title="De care afacere ține"
+              >
+                <option value="">General (despre tine)</option>
+                {businesses.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
               {(kind === "decizie" || kind === "experiment") && (
                 <label className="flex items-center gap-2 text-xs text-muted">
                   <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> În așteptare (de urmărit / deblocat)
@@ -148,6 +177,20 @@ export default function MemoryPage() {
               <li key={m.id} className="rounded-xl border border-line bg-panel p-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span className="rounded bg-panel-2 px-2 py-0.5 text-[#cfd7e6]">{MEMORY_KINDS[m.kind] ?? m.kind}</span>
+                  <select
+                    value={m.business_id ?? ""}
+                    onChange={(e) => patch(m.id, { business_id: e.target.value || null })}
+                    className={`rounded border px-1.5 py-0.5 text-[11px] outline-none ${m.business_id ? "border-accent/40 bg-accent/10 text-[#dcd8ff]" : "border-line bg-ink text-muted"}`}
+                    title="Afacerea acestei memorii"
+                    aria-label={`Afacere: ${businessName(m.business_id) ?? "general"}`}
+                  >
+                    <option value="">General</option>
+                    {businesses.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
                   {m.status === "deschis" && <span className="rounded bg-accent/25 px-2 py-0.5 text-accent-2">în așteptare</span>}
                   {m.pinned && <span>📌</span>}
                   {m.source === "ai" && <span title="Salvat de advisor">🤖</span>}

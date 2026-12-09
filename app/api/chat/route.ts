@@ -5,10 +5,11 @@ import { formatLibrary, formatMemory, loadCoreMemory, searchLibrary, searchMemor
 import { routeMessage } from "@/lib/router";
 import { SPECIALISTS, isSpecialistId, type SpecialistId } from "@/lib/specialists";
 import { db } from "@/lib/supabase";
+import { describeBusiness, getBusiness, listBusinesses } from "@/lib/businesses";
 import { TOOL_LABELS, WEB_SEARCH_TOOL, clientTools, runTool } from "@/lib/tools";
 import { shortCitation } from "@/lib/sources";
 import { UsageTracker } from "@/lib/usage";
-import type { ChatEvent, ChatRequest, SourceRef, WebSourceRef } from "@/lib/types";
+import type { Business, ChatEvent, ChatRequest, SourceRef, WebSourceRef } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -16,6 +17,8 @@ export const maxDuration = 300;
 const MAX_ITERATIONS = 10;
 const HISTORY_LIMIT = 20;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+// „caută pe web / internet”, „verifică online” etc.: utilizatorul cere explicit căutarea.
+const ASKS_FOR_WEB = /(^|[^a-zăâîșț])(caut[aă]|cauti|verific[aă]|vezi)[^.?!\n]{0,30}\b(web|internet|online|google)\b/i;
 
 type BetaMessageParam = Anthropic.Beta.BetaMessageParam;
 
@@ -28,11 +31,24 @@ export async function POST(request: Request) {
   const supabase = db();
   let conversationId = body?.conversationId ?? null;
   let isNew = false;
-  if (!conversationId) {
-    const { data, error } = await supabase.from("conversations").insert({}).select("id").single();
-    if (error) return Response.json({ error: error.message }, { status: 500 });
-    conversationId = data.id as string;
-    isNew = true;
+  let business: Business | null = null;
+  try {
+    if (!conversationId) {
+      // Conversație nouă: aparține afacerii alese acum în aplicație (sau niciuneia).
+      business = await getBusiness(body?.businessId);
+      const { data, error } = await supabase.from("conversations").insert({ business_id: business?.id ?? null }).select("id").single();
+      if (error) throw new Error(error.message);
+      conversationId = data.id as string;
+      isNew = true;
+    } else {
+      // Conversație existentă: afacerea ei rămâne cea de la început.
+      const { data, error } = await supabase.from("conversations").select("business_id").eq("id", conversationId).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) return Response.json({ error: "Conversația nu există" }, { status: 404 });
+      business = await getBusiness(data.business_id as string | null);
+    }
+  } catch (err) {
+    return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 
   const { data: historyRows, error: histErr } = await supabase
@@ -49,7 +65,7 @@ export async function POST(request: Request) {
     async start(controller) {
       const emit = (event: ChatEvent) => controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
       try {
-        await handleChat({ message, body: body!, conversationId: conversationId!, isNew, history, emit, signal: request.signal });
+        await handleChat({ message, body: body!, conversationId: conversationId!, isNew, business, history, emit, signal: request.signal });
       } catch (err) {
         console.error(err);
         emit({ type: "error", message: describeError(err) });
@@ -77,12 +93,13 @@ interface HandleArgs {
   body: ChatRequest;
   conversationId: string;
   isNew: boolean;
+  business: Business | null;
   history: { role: string; content: string; metadata: Record<string, unknown> | null }[];
   emit: (e: ChatEvent) => void;
   signal: AbortSignal;
 }
 
-async function handleChat({ message, body, conversationId, isNew, history, emit, signal }: HandleArgs) {
+async function handleChat({ message, body, conversationId, isNew, business, history, emit, signal }: HandleArgs) {
   const supabase = db();
   const client = anthropic();
 
@@ -97,7 +114,9 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
   const manual = (body.specialists ?? []).filter(isSpecialistId);
   const specialists: SpecialistId[] = manual.length > 0 ? manual : route.specialists;
   const board = Boolean(body.board);
-  const useWeb = body.research === "on" || (body.research !== "off" && route.needs_web);
+  // Web pornit: la cererea explicită (comutator sau „caută pe web” în mesaj) sau când routerul cere date actuale.
+  const webForced = body.research === "on" || (body.research !== "off" && ASKS_FOR_WEB.test(message));
+  const useWeb = webForced || (body.research !== "off" && route.needs_web);
 
   const effort = route.complexity === "complex" || board ? "high" : "medium";
   tracker.meta = {
@@ -107,17 +126,22 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
     effort,
     board,
     web: useWeb,
+    web_forced: webForced,
+    business: business?.slug ?? null,
     critic_requested: body.critic !== false,
   };
-  emit({ type: "meta", conversationId, specialists, title: isNew ? route.title : undefined, web: useWeb });
+  emit({ type: "meta", conversationId, specialists, title: isNew ? route.title : undefined, web: useWeb, business: business?.name ?? null });
 
   // 2. RAG: bibliotecă + memorie, în paralel.
   emit({ type: "status", message: "Caut în bibliotecă și în memorie…" });
-  const [chunks, coreMemory, relatedMemory] = await Promise.all([
+  const businessId = business?.id ?? null;
+  const [chunks, coreMemory, relatedMemory, businesses] = await Promise.all([
     searchLibrary(route.search_queries, board ? null : specialists, 10),
-    loadCoreMemory(),
-    searchMemories(route.search_queries, 6),
+    loadCoreMemory(businessId),
+    searchMemories(route.search_queries, 6, businessId),
+    listBusinesses(),
   ]);
+  const businessNames = new Map(businesses.map((b) => [b.id, b.name]));
   const memoryMap = new Map<string, MemoryItem>();
   for (const m of [...coreMemory, ...relatedMemory]) memoryMap.set(m.id, m);
 
@@ -136,7 +160,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
       url: s.doi ? `https://doi.org/${s.doi}` : s.url,
     })),
   }));
-  emit({ type: "sources", sources });
+  emit({ type: "sources", sources, memories: memoryMap.size });
 
   // 3. Construim conversația. Contextul variabil intră în mesajul curent,
   //    promptul de sistem rămâne stabil (cache).
@@ -148,15 +172,22 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
   const lead = specialists.map((id) => `${SPECIALISTS[id].name} (${id})`).join(", ");
   const directive = [
     `Experți implicați: ${lead}. Primul conduce răspunsul.`,
+    business
+      ? `Afacerea conversației: ${describeBusiness(business)}. Răspunsul e despre această afacere; memoriile marcate cu altă afacere nu apar aici. Ce salvezi în memorie aparține acestei afaceri, în afară de ce e despre utilizator în general.`
+      : "",
     board ? BOARD_MEETING_INSTRUCTION : "",
-    useWeb ? "Ai acces la căutare web: folosește-o pentru date actuale și citează sursele." : "",
+    webForced
+      ? "Utilizatorul a cerut căutare web pentru această întrebare: caută pe web ÎNAINTE de a răspunde (concurenți, prețuri, cifre de piață, date recente) și citează linkurile. Biblioteca și memoria nu înlocuiesc căutarea. Dacă o căutare eșuează, spune exact ce eroare a apărut; nu inventa o limită."
+      : useWeb
+        ? "Căutarea web e activă pentru această întrebare, pentru că are nevoie de date actuale: pentru prețuri, concurenți, cifre de piață și orice fapt recent caută pe web în loc să te bazezi pe bibliotecă sau pe cunoștințe generale, și citează linkurile."
+        : "",
     `Data de azi: ${new Date().toISOString().slice(0, 10)}.`,
   ]
     .filter(Boolean)
     .join("\n");
   messages.push({
     role: "user",
-    content: `${formatMemory([...memoryMap.values()])}\n\n${formatLibrary(chunks)}\n\n<instructiuni_runda>\n${directive}\n</instructiuni_runda>\n\n<intrebare>\n${message}\n</intrebare>`,
+    content: `${formatMemory([...memoryMap.values()], businessNames)}\n\n${formatLibrary(chunks)}\n\n<instructiuni_runda>\n${directive}\n</instructiuni_runda>\n\n<intrebare>\n${message}\n</intrebare>`,
   });
 
   const tools: Anthropic.Beta.BetaToolUnion[] = [...clientTools(), ...(useWeb ? [WEB_SEARCH_TOOL] : [])];
@@ -166,6 +197,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
   let answer = "";
   const toolsUsed: string[] = [];
   const webSources = new Map<string, WebSourceRef>();
+  const webErrors: string[] = [];
   let container: string | undefined;
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
@@ -216,9 +248,17 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
     });
 
     for (const block of final.content) {
-      if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
-        for (const r of block.content) {
-          if (r.type === "web_search_result") webSources.set(r.url, { url: r.url, title: r.title });
+      if (block.type === "web_search_tool_result") {
+        if (Array.isArray(block.content)) {
+          for (const r of block.content) {
+            if (r.type === "web_search_result") webSources.set(r.url, { url: r.url, title: r.title });
+          }
+        } else {
+          // Eșecurile căutării nu ridică excepții: vin ca obiect cu error_code.
+          const code = (block.content as { error_code?: string }).error_code ?? "necunoscut";
+          webErrors.push(code);
+          console.warn("web_search error:", code);
+          emit({ type: "web_error", code });
         }
       }
     }
@@ -240,7 +280,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
     for (const use of toolUses) {
       toolsUsed.push(use.name);
-      const result = await runTool(use.name, use.input);
+      const result = await runTool(use.name, use.input, { businessId });
       results.push({ type: "tool_result", tool_use_id: use.id, content: result.content, is_error: result.isError });
       emit({ type: "tool_result", name: use.name, label: TOOL_LABELS[use.name] ?? use.name, ok: !result.isError });
     }
@@ -265,7 +305,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
         messages: [
           {
             role: "user",
-            content: `${formatMemory([...memoryMap.values()])}\n\n<intrebare>\n${message}\n</intrebare>\n\n<raspuns_board>\n${answer}\n</raspuns_board>`,
+            content: `${formatMemory([...memoryMap.values()], businessNames)}\n\n<intrebare>\n${message}\n</intrebare>\n\n<raspuns_board>\n${answer}\n</raspuns_board>`,
           },
         ],
       },
@@ -285,6 +325,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
   tracker.meta.critic_ran = critique !== undefined;
   tracker.meta.iterations = tracker.events.filter((e) => e.stage === "answer").length;
   tracker.meta.tools_used = toolsUsed;
+  if (webErrors.length > 0) tracker.meta.web_errors = webErrors;
   const usage = tracker.summary();
   const { data: inserted, error: insertErr } = await supabase.from("messages").insert([
     { conversation_id: conversationId, role: "user", content: message, metadata: {} },
@@ -292,7 +333,7 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
       conversation_id: conversationId,
       role: "assistant",
       content: answer,
-      metadata: { specialists, sources, critique, toolsUsed, webSources: webList, board, usage },
+      metadata: { specialists, sources, critique, toolsUsed, webSources: webList, board, usage, web: useWeb, webErrors },
     },
   ]).select("id, role");
   if (insertErr) throw insertErr;
@@ -303,5 +344,5 @@ async function handleChat({ message, body, conversationId, isNew, history, emit,
     .update({ updated_at: new Date().toISOString(), ...(isNew ? { title: route.title.slice(0, 80) } : {}) })
     .eq("id", conversationId);
 
-  emit({ type: "done", webSources: webList, usage });
+  emit({ type: "done", webSources: webList, usage, webErrors });
 }

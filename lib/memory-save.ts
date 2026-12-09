@@ -3,7 +3,7 @@
 // 1. Caută o memorie de același tip cu titlu identic după normalizare
 //    (fără diacritice, punctuație, majuscule) sau foarte asemănător
 //    (≥ 75% cuvinte comune). Dacă există, o ACTUALIZEAZĂ în loc să creeze alta.
-// 2. În baza de date, indexul unic (kind, title_key) din migrarea 0003 oprește
+// 2. În baza de date, indexul unic (kind, title_key, afacere) din migrările 0003/0004 oprește
 //    și cazul în care două salvări simultane trec amândouă de pasul 1.
 
 import { db } from "./supabase";
@@ -16,6 +16,7 @@ export interface MemoryWrite {
   content: string;
   open: boolean;
   dueDate: string | null;
+  businessId?: string | null; // null = general (despre utilizator, toate afacerile)
 }
 
 export interface MemorySaveResult {
@@ -92,12 +93,13 @@ async function update(existing: Existing, w: MemoryWrite): Promise<MemorySaveRes
 
 export async function saveMemory(w: MemoryWrite): Promise<MemorySaveResult> {
   const supabase = db();
-  const { data: rows, error: readErr } = await supabase
-    .from("memories")
-    .select("id, title, content, status, due_date")
-    .eq("kind", w.kind)
-    .order("created_at", { ascending: false })
-    .limit(500);
+  const businessId = w.businessId ?? null;
+  // Duplicatele se caută doar în aceeași afacere (sau printre cele generale).
+  const base = () => {
+    const q = supabase.from("memories").select("id, title, content, status, due_date").eq("kind", w.kind);
+    return businessId ? q.eq("business_id", businessId) : q.is("business_id", null);
+  };
+  const { data: rows, error: readErr } = await base().order("created_at", { ascending: false }).limit(500);
   if (readErr) throw new Error(readErr.message);
 
   const match = findMatch((rows ?? []) as Existing[], w.title);
@@ -111,6 +113,7 @@ export async function saveMemory(w: MemoryWrite): Promise<MemorySaveResult> {
       content: w.content,
       status: w.open ? "deschis" : "inchis",
       due_date: w.dueDate,
+      business_id: businessId,
       source: "ai",
     })
     .select("id")
@@ -119,12 +122,7 @@ export async function saveMemory(w: MemoryWrite): Promise<MemorySaveResult> {
   if (error) {
     // 23505 = încălcare de index unic: altă salvare a creat-o între timp.
     if (error.code === "23505") {
-      const { data: again } = await supabase
-        .from("memories")
-        .select("id, title, content, status, due_date")
-        .eq("kind", w.kind)
-        .eq("title_key", titleKey(w.title))
-        .maybeSingle();
+      const { data: again } = await base().eq("title_key", titleKey(w.title)).maybeSingle();
       if (again) return update(again as Existing, w);
     }
     throw new Error(error.message);

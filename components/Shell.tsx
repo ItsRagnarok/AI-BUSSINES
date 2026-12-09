@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Brand, Nav, UserCard } from "./Nav";
+import { BusinessSwitcher } from "./BusinessProvider";
 
 // Layout comun: bară laterală (desktop) / meniu (mobil) + conținut + panou dreapta opțional.
 export function Shell({
@@ -20,6 +21,7 @@ export function Shell({
         className={`fixed inset-y-0 left-0 z-30 flex w-72 flex-col gap-5 border-r border-line bg-panel/95 p-4 transition-transform md:static md:w-64 md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
         <Brand />
+        <BusinessSwitcher />
         <Nav />
         <div className="min-h-0 flex-1 overflow-y-auto" onClick={() => setOpen(false)}>
           {sidebar}

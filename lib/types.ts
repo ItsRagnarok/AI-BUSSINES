@@ -9,6 +9,15 @@ export interface ChatRequest {
   research?: ResearchMode;
   board?: boolean;
   specialists?: string[];
+  businessId?: string | null;
+}
+
+export interface Business {
+  id: string;
+  slug: string;
+  name: string;
+  url: string | null;
+  role: string | null;
 }
 
 export interface CitationRef {
@@ -36,15 +45,16 @@ export interface WebSourceRef {
 
 export type ChatEvent =
   | { type: "status"; message: string }
-  | { type: "meta"; conversationId: string; specialists: string[]; title?: string; web: boolean }
-  | { type: "sources"; sources: SourceRef[] }
+  | { type: "meta"; conversationId: string; specialists: string[]; title?: string; web: boolean; business?: string | null }
+  | { type: "sources"; sources: SourceRef[]; memories?: number }
   | { type: "thinking"; delta: string }
   | { type: "text"; delta: string }
   | { type: "tool"; name: string; label: string }
   | { type: "tool_result"; name: string; label: string; ok: boolean }
   | { type: "critic_start" }
   | { type: "critic"; delta: string }
-  | { type: "done"; webSources: WebSourceRef[]; usage?: UsageSummary }
+  | { type: "web_error"; code: string }
+  | { type: "done"; webSources: WebSourceRef[]; usage?: UsageSummary; webErrors?: string[] }
   | { type: "error"; message: string };
 
 export interface StoredMessage {
@@ -59,6 +69,8 @@ export interface StoredMessage {
     webSources?: WebSourceRef[];
     board?: boolean;
     usage?: UsageSummary;
+    web?: boolean;
+    webErrors?: string[];
   };
   created_at: string;
 }

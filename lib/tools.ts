@@ -68,6 +68,10 @@ const MemoryInput = z.strictObject({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
     .describe("Data (AAAA-LL-ZZ) la care se verifică rezultatul sau se ia decizia amânată"),
+  general: z
+    .boolean()
+    .optional()
+    .describe("true dacă informația e despre utilizator în general (competențe, obiective personale), nu despre afacerea conversației. Implicit: aparține afacerii conversației, dacă există una."),
 });
 
 const SearchInput = z.strictObject({
@@ -80,10 +84,15 @@ function schema(s: z.ZodType): Anthropic.Beta.BetaTool.InputSchema {
   return rest as Anthropic.Beta.BetaTool.InputSchema;
 }
 
+// Contextul rundei curente: afacerea conversației (null = general).
+export interface ToolContext {
+  businessId: string | null;
+}
+
 interface ToolDef {
   tool: Anthropic.Beta.BetaTool;
   input: z.ZodType;
-  run: (input: never) => Promise<string>;
+  run: (input: never, ctx: ToolContext) => Promise<string>;
 }
 
 const defs: ToolDef[] = [
@@ -224,7 +233,7 @@ const defs: ToolDef[] = [
       input_schema: schema(MemoryInput),
     },
     input: MemoryInput,
-    run: async (i: z.infer<typeof MemoryInput>) => {
+    run: async (i: z.infer<typeof MemoryInput>, ctx: ToolContext) => {
       const jurnal = i.predictie
         ? `\nPredicție: ${i.predictie}${i.incredere_pct !== undefined ? ` (încredere ${i.incredere_pct}%)` : ""}`
         : "";
@@ -234,6 +243,7 @@ const defs: ToolDef[] = [
         content: i.continut + jurnal,
         open: i.in_asteptare,
         dueDate: i.data_revizuire ?? null,
+        businessId: i.general ? null : ctx.businessId,
       });
       const note =
         r.action === "creat"
@@ -280,13 +290,13 @@ export function clientTools(): Anthropic.Beta.BetaTool[] {
 export const WEB_SEARCH_TOOL: Anthropic.Beta.BetaWebSearchTool20260318 = {
   type: "web_search_20260318",
   name: "web_search",
-  max_uses: 5,
+  max_uses: 8,
   // Fără user_location: API-ul respinge country "RO" (400 „Country code RO is not
   // supported”), ceea ce făcea ca orice cerere cu web să eșueze.
 };
 
 // Rulează o unealtă client-side. Inputul vine de la model: îl validăm întâi.
-export async function runTool(name: string, rawInput: unknown): Promise<{ content: string; isError: boolean }> {
+export async function runTool(name: string, rawInput: unknown, ctx: ToolContext = { businessId: null }): Promise<{ content: string; isError: boolean }> {
   const def = defs.find((d) => d.tool.name === name);
   if (!def) return { content: `Unealtă necunoscută: ${name}`, isError: true };
   const parsed = def.input.safeParse(rawInput);
@@ -294,7 +304,7 @@ export async function runTool(name: string, rawInput: unknown): Promise<{ conten
     return { content: `Input invalid: ${parsed.error.message}. Input primit: ${JSON.stringify(rawInput)}`, isError: true };
   }
   try {
-    return { content: await def.run(parsed.data as never), isError: false };
+    return { content: await def.run(parsed.data as never, ctx), isError: false };
   } catch (err) {
     return { content: `Eroare la rulare: ${err instanceof Error ? err.message : String(err)}`, isError: true };
   }

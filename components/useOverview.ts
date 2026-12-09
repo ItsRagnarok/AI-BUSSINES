@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useBusiness } from "./BusinessProvider";
 
 export interface Overview {
   model: string;
@@ -13,10 +14,12 @@ export interface Overview {
 
 export function useOverview() {
   const [overview, setOverview] = useState<Overview | null>(null);
+  const { current } = useBusiness();
+  const businessId = current?.id ?? "";
   const reload = useCallback(async () => {
-    const res = await fetch("/api/overview");
+    const res = await fetch(`/api/overview${businessId ? `?business=${businessId}` : ""}`);
     if (res.ok) setOverview(await res.json());
-  }, []);
+  }, [businessId]);
   useEffect(() => {
     reload();
   }, [reload]);
