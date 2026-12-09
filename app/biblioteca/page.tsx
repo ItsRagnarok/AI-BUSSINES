@@ -38,6 +38,30 @@ export default function LibraryPage() {
   const [pasted, setPasted] = useState("");
   const [status, setStatus] = useState<{ kind: "ok" | "err" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [sync, setSync] = useState<{ kind: "ok" | "err"; text: string; details?: string[] } | null>(null);
+
+  async function syncLibrary() {
+    setSyncing(true);
+    setSync(null);
+    try {
+      const res = await fetch("/api/admin/sync-library", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? `Eroare ${res.status}`);
+      const docs = data.documents as { title: string; status: string; chunks: number; error?: string }[];
+      const count = (s: string) => docs.filter((d) => d.status === s).length;
+      setSync({
+        kind: data.errors > 0 ? "err" : "ok",
+        text: `${data.sources} surse · ${count("nou")} documente noi, ${count("actualizat")} actualizate, ${count("neschimbat")} neschimbate · ${data.newChunks} fragmente noi${data.errors > 0 ? ` · ${data.errors} erori` : ""}`,
+        details: docs.filter((d) => d.status !== "neschimbat").map((d) => `${d.status}: ${d.title}${d.error ? ` (${d.error})` : ` (${d.chunks} fragm.)`}`),
+      });
+      await load();
+    } catch (err) {
+      setSync({ kind: "err", text: err instanceof Error ? err.message : String(err) });
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   const load = useCallback(async () => {
     const res = await fetch("/api/documents");
@@ -89,10 +113,33 @@ export default function LibraryPage() {
     <Shell>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl px-4 py-6">
-          <h1 className="text-xl font-semibold">Bibliotecă</h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-xl font-semibold">Bibliotecă</h1>
+            <button
+              onClick={syncLibrary}
+              disabled={syncing}
+              className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm text-[#d4d5ef] hover:border-accent/60 hover:text-white disabled:opacity-50"
+              title="Importă în baza de date documentele și sursele din repository (knowledge/). Ce e neschimbat e sărit."
+            >
+              {syncing ? "Sincronizez…" : "⟳ Sincronizează biblioteca"}
+            </button>
+          </div>
           <p className="mt-1 text-sm text-muted">
             Cărți, strategii, studii și notițe în care caută advisorul înainte să răspundă. {docs.length} documente · {totalChunks} fragmente.
           </p>
+
+          {sync && (
+            <div className={`mt-3 rounded-lg border px-3 py-2 text-sm ${sync.kind === "ok" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-red-500/40 bg-red-500/10 text-red-200"}`}>
+              <div>{sync.text}</div>
+              {sync.details && sync.details.length > 0 && (
+                <ul className="mt-1 list-disc pl-5 text-xs opacity-80">
+                  {sync.details.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <form onSubmit={upload} className="mt-6 grid gap-3 rounded-xl border border-line bg-panel p-4">
             <div className="text-sm font-medium">Adaugă un document</div>
