@@ -19,8 +19,8 @@ function state(live: Live, step: LivePhase): "done" | "active" | "todo" {
 }
 
 function Dot({ s }: { s: "done" | "active" | "todo" }) {
-  if (s === "done") return <span className="grid h-4 w-4 place-items-center rounded-full bg-emerald-500/20 text-[10px] text-emerald-300">✓</span>;
-  if (s === "active") return <span className="h-4 w-4 animate-pulse rounded-full border-2 border-accent-2 bg-accent/30" />;
+  if (s === "done") return <span className="grid h-4 w-4 place-items-center rounded-full bg-ok/20 text-[10px] text-ok">✓</span>;
+  if (s === "active") return <span className="h-4 w-4 animate-pulse rounded-full border-2 border-fg/60 bg-fg/10" />;
   return <span className="h-4 w-4 rounded-full border border-line" />;
 }
 
@@ -55,8 +55,8 @@ export function LivePanel({ live }: { live?: Live }) {
             {live.specialists.length > 0 && (
               <div className="mt-1 flex flex-wrap gap-1">
                 {live.specialists.map((s, i) => (
-                  <span key={s} className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] text-[#dcd8ff]">
-                    {SPECIALIST_META[s]?.emoji} {SPECIALIST_META[s]?.name ?? s}
+                  <span key={s} className="rounded-full border border-line bg-panel-2 px-2 py-0.5 text-[11px] text-fg-soft">
+                    {SPECIALIST_META[s]?.name ?? s}
                     {i === 0 && live.specialists.length > 1 ? " · conduce" : ""}
                   </span>
                 ))}
@@ -84,7 +84,7 @@ export function LivePanel({ live }: { live?: Live }) {
               Web: {live.web === undefined ? "…" : live.web ? `pornit · ${searches} ${searches === 1 ? "căutare" : "căutări"}` : "oprit"}
             </div>
             {live.webErrors.length > 0 && (
-              <div className="mt-1 rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-200">
+              <div className="mt-1 rounded-md border border-warn/40 bg-warn/10 px-2 py-1 text-[11px] text-warn">
                 Căutarea web a eșuat: {[...new Set(live.webErrors)].join(", ")}
               </div>
             )}
@@ -110,7 +110,7 @@ export function LivePanel({ live }: { live?: Live }) {
         </div>
       )}
       {running && <div className="mt-3 text-[11px] text-muted">Continuă pe server și dacă închizi pagina.</div>}
-      {live.phase === "eroare" && <div className="mt-3 text-[11px] text-red-300">Răspunsul s-a oprit cu o eroare.</div>}
+      {live.phase === "eroare" && <div className="mt-3 text-[11px] text-err">Răspunsul s-a oprit cu o eroare.</div>}
       {live.phase === "oprit" && <div className="mt-3 text-[11px] text-muted">Oprit de tine.</div>}
     </section>
   );

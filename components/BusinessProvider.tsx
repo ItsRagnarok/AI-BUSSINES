@@ -66,7 +66,7 @@ export function BusinessSwitcher() {
     return (
       <div className="rounded-xl border border-line bg-panel-2 px-3 py-2 text-sm">
         <div className="text-[11px] uppercase tracking-wider text-muted">Cont de test</div>
-        <div className="text-white">{userName}</div>
+        <div className="text-fg">{userName}</div>
       </div>
     );
   }
@@ -94,10 +94,10 @@ export function BusinessSwitcher() {
       <select
         value={current?.id ?? ""}
         onChange={(e) => onChange(e.target.value)}
-        className="fx w-full rounded-xl border border-line bg-panel-2 px-3 py-2 text-sm text-white outline-none focus:border-accent/60"
+        className="w-full rounded-xl border border-line bg-panel-2 px-3 py-2 text-sm text-fg outline-none focus:border-fg/40"
         title="Conversațiile, memoria și acțiunile se separă pe proiect sau client. Ce e despre tine în general apare peste tot."
       >
-        <option value="">🌐 Tot (general)</option>
+        <option value="">Tot (general)</option>
         {own.length > 0 && <optgroup label="Proiectele mele">{own.map(option)}</optgroup>}
         {clients.length > 0 && <optgroup label="Clienți">{clients.map(option)}</optgroup>}
         {tests.length > 0 && <optgroup label="Conturi de test">{tests.map(option)}</optgroup>}

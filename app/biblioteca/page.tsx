@@ -175,7 +175,7 @@ export default function LibraryPage() {
               <button
                 onClick={syncLibrary}
                 disabled={syncing}
-                className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm text-[#d4d5ef] hover:border-accent/60 hover:text-white disabled:opacity-50"
+                className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm text-fg-soft hover:border-fg/30 hover:text-fg disabled:opacity-50"
                 title="Importă în baza de date documentele și sursele din repository (knowledge/). Ce e neschimbat e sărit."
               >
                 {syncing ? "Sincronizez…" : "⟳ Sincronizează biblioteca"}
@@ -189,7 +189,7 @@ export default function LibraryPage() {
 
           {sync && (
             <div
-              className={`mt-3 rounded-lg border px-3 py-2 text-sm ${sync.kind === "ok" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-red-500/40 bg-red-500/10 text-red-200"}`}
+              className={`mt-3 rounded-lg border px-3 py-2 text-sm ${sync.kind === "ok" ? "border-ok/40 bg-ok/10 text-ok" : "border-err/40 bg-err/10 text-err"}`}
             >
               <div>{sync.text}</div>
               {sync.details && sync.details.length > 0 && (
@@ -216,7 +216,7 @@ export default function LibraryPage() {
                   setFile(f);
                   if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, ""));
                 }}
-                className="text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-panel-2 file:px-3 file:py-2 file:text-white"
+                className="text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-panel-2 file:px-3 file:py-2 file:text-fg"
               />
               {!file && (
                 <textarea
@@ -241,7 +241,7 @@ export default function LibraryPage() {
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>
-                      {SPECIALIST_META[c].emoji} {SPECIALIST_META[c].name}
+                      {SPECIALIST_META[c].name}
                     </option>
                   ))}
                 </select>
@@ -255,7 +255,7 @@ export default function LibraryPage() {
                 </button>
                 {status && (
                   <span
-                    className={`text-sm ${status.kind === "err" ? "text-red-300" : status.kind === "ok" ? "text-emerald-300" : "text-muted"}`}
+                    className={`text-sm ${status.kind === "err" ? "text-err" : status.kind === "ok" ? "text-ok" : "text-muted"}`}
                   >
                     {status.text}
                   </span>
@@ -273,13 +273,13 @@ export default function LibraryPage() {
               <button
                 key={c}
                 onClick={() => setFilter(c)}
-                className={`rounded-full border px-3 py-1 ${filter === c ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted"}`}
+                className={`rounded-full border px-3 py-1 ${filter === c ? "border-accent bg-accent text-accent-fg" : "border-line text-muted"}`}
               >
                 {c === "toate"
                   ? "Toate"
                   : c === "expert"
-                    ? "🎓 Module expert"
-                    : `${SPECIALIST_META[c].emoji} ${SPECIALIST_META[c].name}`}
+                    ? "Module expert"
+                    : SPECIALIST_META[c].name}
               </button>
             ))}
           </div>
@@ -293,14 +293,11 @@ export default function LibraryPage() {
             )}
             {shown.map((d) => (
               <li key={d.id} className="flex items-center gap-3 p-3">
-                <span className="text-lg">
-                  {SPECIALIST_META[d.specialist]?.emoji ?? "📄"}
-                </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="truncate text-sm">{d.title}</span>
                     {d.layer === "expert" && (
-                      <span className="shrink-0 rounded bg-accent/20 px-1.5 py-0.5 text-[10px] text-accent-2">
+                      <span className="shrink-0 rounded border border-line px-1.5 py-0.5 text-[10px] text-muted">
                         expert
                       </span>
                     )}
@@ -313,7 +310,7 @@ export default function LibraryPage() {
                 {!guest && (
                   <button
                     onClick={() => remove(d.id)}
-                    className="text-xs text-muted hover:text-red-400"
+                    className="text-xs text-muted hover:text-err"
                   >
                     Șterge
                   </button>

@@ -71,12 +71,12 @@ export function CreditsCard({ refresh }: { refresh?: unknown }) {
     return (
       <section className="card p-4">
         <h3 className="mb-3 text-base font-semibold">Limita contului de test</h3>
-        <div className="text-2xl font-semibold text-white">{usd(left)}</div>
+        <div className="text-2xl font-semibold text-fg">{usd(left)}</div>
         <div className="text-[11px] text-muted">
           rămași din {usd(guest.budget)} · folosiți {usd(guest.spent)}
         </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/60">
-          <div className="h-full bg-white/70" style={{ width: `${pct}%` }} />
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-panel-2">
+          <div className="h-full bg-fg/70" style={{ width: `${pct}%` }} />
         </div>
       </section>
     );
@@ -89,19 +89,19 @@ export function CreditsCard({ refresh }: { refresh?: unknown }) {
   return (
     <section className="card p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-base font-semibold">💳 Credite Claude API</h3>
-        <a href={BILLING_URL} target="_blank" rel="noreferrer" className="text-xs text-accent-2 hover:underline">
+        <h3 className="text-base font-semibold">Credite API</h3>
+        <a href={BILLING_URL} target="_blank" rel="noreferrer" className="text-xs text-muted hover:text-fg">
           Console ↗
         </a>
       </div>
 
-      {error && <p className="text-xs text-red-300">{error}</p>}
+      {error && <p className="text-xs text-err">{error}</p>}
 
       {c && (
         <>
           {c.remaining != null && c.balance ? (
-            <div className={`mb-3 rounded-xl border px-3 py-2 ${low ? "border-amber-400/40 bg-amber-500/10" : "border-line bg-ink/40"}`}>
-              <div className={`text-2xl font-semibold ${low ? "text-amber-200" : "text-white"}`}>≈ {usd(c.remaining)}</div>
+            <div className={`mb-3 rounded-xl border px-3 py-2 ${low ? "border-warn/40 bg-warn/10" : "border-line bg-panel-2"}`}>
+              <div className={`text-2xl font-semibold ${low ? "text-warn" : "text-fg"}`}>≈ {usd(c.remaining)}</div>
               <div className="text-[11px] text-muted">
                 rămași, estimat: {usd(c.balance.amount_usd)} pe{" "}
                 {new Date(c.balance.set_at).toLocaleDateString("ro-RO", { day: "numeric", month: "short" })}, minus {usd(c.spentSince)} consumați de aplicație de atunci
@@ -121,7 +121,7 @@ export function CreditsCard({ refresh }: { refresh?: unknown }) {
             {avg != null ? ` · în medie ${usd(avg)} pe întrebare` : ""}
           </div>
 
-          <button onClick={setBalance} className="mt-3 w-full rounded-lg border border-line px-3 py-1.5 text-xs hover:border-accent/60">
+          <button onClick={setBalance} className="mt-3 w-full rounded-lg border border-line px-3 py-1.5 text-xs hover:border-fg/30">
             {c.balance ? "Actualizează soldul" : "Introdu soldul din Console"}
           </button>
           <p className="mt-2 text-[10px] leading-snug text-muted">
@@ -135,8 +135,8 @@ export function CreditsCard({ refresh }: { refresh?: unknown }) {
 
 function Spend({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-lg border border-line bg-ink/40 px-2 py-1.5">
-      <div className="text-sm font-semibold text-white">{usd(value)}</div>
+    <div className="rounded-lg border border-line bg-panel-2 px-2 py-1.5">
+      <div className="text-sm font-semibold text-fg">{usd(value)}</div>
       <div className="text-[10px] text-muted">{label}</div>
     </div>
   );

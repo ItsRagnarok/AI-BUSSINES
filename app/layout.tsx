@@ -5,7 +5,7 @@ import { OWNER, guestAccounts } from "@/lib/auth";
 import { currentUser } from "@/lib/workspace";
 import { IdentityProvider } from "@/components/IdentityProvider";
 import { BusinessProvider } from "@/components/BusinessProvider";
-import { CursorFx } from "@/components/CursorFx";
+import { Geist } from "next/font/google";
 
 // Identitatea (nume aplicație / utilizator) vine din variabilele de mediu la
 // runtime, deci layout-ul nu se prerandează la build.
@@ -18,7 +18,19 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b0f17" };
+const geist = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist" });
+
+// Tema aleasă se aplică înainte de prima afișare, ca pagina să nu „clipească”.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("em.theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0c" },
+  ],
+};
 
 // Contul de test își vede numele lui, nu pe al proprietarului.
 async function identity(): Promise<Identity> {
@@ -32,12 +44,14 @@ async function identity(): Promise<Identity> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const id = await identity();
   return (
-    <html lang="ro">
+    <html lang="ro" className={geist.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="font-sans antialiased">
         <IdentityProvider value={id}>
           <BusinessProvider>{children}</BusinessProvider>
         </IdentityProvider>
-        <CursorFx />
       </body>
     </html>
   );

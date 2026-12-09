@@ -37,7 +37,7 @@ export default function LoginPage() {
         <button disabled={busy || !password} className="btn-primary mt-3 w-full rounded-lg py-2 text-sm font-semibold">
           {busy ? "Se verifică…" : "Intră"}
         </button>
-        {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
+        {error && <p className="mt-3 text-sm text-err">{error}</p>}
       </form>
     </div>
   );

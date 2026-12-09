@@ -3,9 +3,9 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { IconSend } from "@/components/Icons";
-import { Logo, Mountains } from "@/components/Logo";
+import { Logo } from "@/components/Logo";
 import { Markdown } from "@/components/Markdown";
-import { initialsOf, useIdentity } from "@/components/IdentityProvider";
+import { useIdentity } from "@/components/IdentityProvider";
 import { OverviewPanel } from "@/components/OverviewPanel";
 import { useBusiness } from "@/components/BusinessProvider";
 import { newLive, type Live } from "@/components/LiveActivity";
@@ -45,27 +45,27 @@ interface ConversationItem {
 
 // Întrebări de pornire. Nu conțin cifre inventate: modelul le-ar putea lua drept date reale.
 const EXAMPLES = [
-  { icon: "🧰", text: "Cum îmi împachetez serviciile (SEO, mentenanță, magazine online, CRM-uri) în pachete lunare cu preț fix?" },
-  { icon: "🎯", text: "Cum găsesc clienți noi pentru mentenanță și SEO? Vreau un plan pentru următoarele 60 de zile." },
-  { icon: "💰", text: "Cât să cer pentru construirea unui magazin online și cum îi justific prețul clientului?" },
-  { icon: "🧠", text: "Un client îmi spune „e prea scump”. Cum negociez fără să las din preț?" },
+  { text: "Cum îmi împachetez serviciile (SEO, mentenanță, magazine online, CRM-uri) în pachete lunare cu preț fix?" },
+  { text: "Cum găsesc clienți noi pentru mentenanță și SEO? Vreau un plan pentru următoarele 60 de zile." },
+  { text: "Cât să cer pentru construirea unui magazin online și cum îi justific prețul clientului?" },
+  { text: "Un client îmi spune „e prea scump”. Cum negociez fără să las din preț?" },
 ];
 
 // Butoane rapide după un răspuns: continuă pe același subiect.
 const FOLLOW_UPS = [
-  { label: "📋 Plan detaliat", prompt: "Transformă recomandarea de mai sus într-un plan detaliat pe săptămâni, cu sarcini, responsabil, cifre țintă și cum măsor progresul." },
-  { label: "📞 Script apel", prompt: "Scrie-mi scriptul de apel la rece pentru asta: deschidere, întrebări de calificare, răspunsuri la 3 obiecții probabile și închiderea cu următorul pas." },
-  { label: "✉️ Email template", prompt: "Scrie o secvență de 3 emailuri (cold + 2 follow-up) pentru asta, scurte, personalizabile, cu subiecte și CTA clar." },
-  { label: "📊 Analiză concurență", prompt: "Fă o analiză de concurență pentru asta: cine sunt jucătorii relevanți, prețuri, poziționare, slăbiciuni și unghiul meu diferențiator. Caută pe web prețurile și ofertele actuale." },
-  { label: "🧮 Verifică cifrele", prompt: "Verifică cifrele din planul de mai sus cu calculatoarele: unit economics, break-even și funnel-ul invers. Arată-mi ipotezele și scenariile pesimist/realist/optimist." },
+  { label: "Plan detaliat", prompt: "Transformă recomandarea de mai sus într-un plan detaliat pe săptămâni, cu sarcini, responsabil, cifre țintă și cum măsor progresul." },
+  { label: "Script apel", prompt: "Scrie-mi scriptul de apel la rece pentru asta: deschidere, întrebări de calificare, răspunsuri la 3 obiecții probabile și închiderea cu următorul pas." },
+  { label: "Email template", prompt: "Scrie o secvență de 3 emailuri (cold + 2 follow-up) pentru asta, scurte, personalizabile, cu subiecte și CTA clar." },
+  { label: "Analiză concurență", prompt: "Fă o analiză de concurență pentru asta: cine sunt jucătorii relevanți, prețuri, poziționare, slăbiciuni și unghiul meu diferențiator. Caută pe web prețurile și ofertele actuale." },
+  { label: "Verifică cifrele", prompt: "Verifică cifrele din planul de mai sus cu calculatoarele: unit economics, break-even și funnel-ul invers. Arată-mi ipotezele și scenariile pesimist/realist/optimist." },
 ];
 
 // Culoarea etichetei după nivelul de încredere al sursei originale.
 const EVIDENCE_STYLE: Record<string, string> = {
-  A: "border-emerald-400/40 bg-emerald-500/10 text-emerald-200",
-  B: "border-sky-400/40 bg-sky-500/10 text-sky-200",
-  C: "border-amber-400/40 bg-amber-500/10 text-amber-200",
-  D: "border-line bg-ink/40 text-muted",
+  A: "border-ok/40 text-ok",
+  B: "border-fg/25 text-fg-soft",
+  C: "border-warn/40 text-warn",
+  D: "border-line text-muted",
 };
 
 // Un răspuns e „în lucru” cât timp serverul îl scrie; după limita de durată
@@ -380,7 +380,7 @@ function ChatPage() {
 
   const sidebar = (
     <div className="flex flex-col gap-1">
-      <button onClick={newChat} className="mb-2 rounded-xl border border-line px-3 py-2 text-left text-sm hover:border-accent/60 hover:bg-panel-2">
+      <button onClick={newChat} className="mb-2 rounded-xl border border-line px-3 py-2 text-left text-sm hover:border-fg/30 hover:bg-panel-2">
         + Conversație nouă
       </button>
       {conversations.length > 0 && <div className="mb-1 px-1 text-[11px] uppercase tracking-wider text-muted">Recente</div>}
@@ -391,12 +391,12 @@ function ChatPage() {
               justCreated.current = null;
               router.push(`/?c=${c.id}`);
             }}
-            className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm text-[#d4d5ef]"
+            className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm text-fg-soft"
             title={c.title}
           >
             {c.title}
           </button>
-          <button onClick={() => deleteConversation(c.id)} className="px-2 text-xs text-muted opacity-0 hover:text-red-400 group-hover:opacity-100" aria-label="Șterge">
+          <button onClick={() => deleteConversation(c.id)} className="px-2 text-xs text-muted opacity-0 hover:text-err group-hover:opacity-100" aria-label="Șterge">
             ✕
           </button>
         </div>
@@ -413,7 +413,7 @@ function ChatPage() {
     <Shell sidebar={sidebar} aside={<OverviewPanel overview={overview} onResolve={resolveItem} onAsk={send} live={lastAssistant?.live} />}>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
         <Hero big={empty} model={overview?.model} business={heroBusiness} onClearBusiness={business ? () => selectBusiness(null) : undefined} />
-        <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pb-6">
+        <div className="mx-auto flex max-w-3xl flex-col gap-8 px-6 pb-8">
           {empty && <Examples onPick={(t) => send(t)} />}
           {messages.map((m) =>
             m.role === "user" ? (
@@ -425,20 +425,20 @@ function ChatPage() {
         </div>
       </div>
 
-      <div className="px-4 pb-4 pt-2">
+      <div className="px-6 pb-5 pt-2">
         <div className="mx-auto max-w-3xl">
-          <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+          <div className="mb-2 flex flex-wrap items-center gap-1 text-xs">
             <WebSwitch value={research} onChange={setResearch} />
             <Toggle
               on={board}
               onClick={() => setBoard(!board)}
-              label="🏛️ Board meeting"
+              label="Board meeting"
               hint="Fiecare expert ales își spune poziția separat, cu dezacorduri, apoi Master Advisor face sinteza. Răspuns mai lung și mai scump."
             />
             <Toggle
               on={critic}
               onClick={() => setCritic(!critic)}
-              label="😈 Avocatul diavolului"
+              label="Avocatul diavolului"
               hint="După răspuns, un al doilea pas caută ipotezele fragile, riscurile și alternativa ignorată."
             />
           </div>
@@ -447,7 +447,7 @@ function ChatPage() {
               e.preventDefault();
               send(input);
             }}
-            className="fx flex items-end gap-2 rounded-3xl border border-line bg-panel/90 p-2 pl-5 shadow-[0_10px_40px_-20px_rgba(111,92,255,0.6)] focus-within:border-accent/60"
+            className="flex items-end gap-2 rounded-2xl border border-line bg-panel p-2 pl-4 shadow-sm transition focus-within:border-fg/30"
           >
             <textarea
               value={input}
@@ -464,11 +464,11 @@ function ChatPage() {
               className="max-h-60 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-sm outline-none placeholder:text-muted"
             />
             {busy ? (
-              <button type="button" onClick={() => void stop()} className="h-11 shrink-0 rounded-full border border-line px-4 text-sm">
+              <button type="button" onClick={() => void stop()} className="h-10 shrink-0 rounded-xl border border-line px-4 text-sm hover:bg-panel-2">
                 Stop
               </button>
             ) : (
-              <button type="submit" data-magnet disabled={!input.trim()} className="btn-primary grid h-11 w-11 shrink-0 place-items-center rounded-full" aria-label="Trimite">
+              <button type="submit" disabled={!input.trim()} className="btn-primary grid h-10 w-10 shrink-0 place-items-center rounded-xl" aria-label="Trimite">
                 <IconSend />
               </button>
             )}
@@ -482,44 +482,34 @@ function ChatPage() {
 function Hero({ big, model, business, onClearBusiness }: { big: boolean; model?: string; business: string | null; onClearBusiness?: () => void }) {
   const { userName } = useIdentity();
   const first = userName.split(/[\s-]+/)[0];
+  const chip = business && (
+    <span className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1 text-xs text-fg-soft">
+      Lucrăm pe <b className="font-medium text-fg">{business}</b>
+      {onClearBusiness && (
+        <button onClick={onClearBusiness} className="text-muted hover:text-fg" title="Înapoi la toate afacerile" aria-label="Toate afacerile">
+          ✕
+        </button>
+      )}
+    </span>
+  );
+  if (!big) return <div className="mx-auto flex max-w-3xl items-center gap-2 px-6 pb-2 pt-5">{chip}</div>;
   return (
-    <div className={`hero-bg relative overflow-hidden ${big ? "mb-2" : "mb-4"}`}>
-      <Mountains className="pointer-events-none absolute -left-12 bottom-0 h-[70%] w-[calc(100%+6rem)] max-w-none opacity-90" />
-      <div className={`relative mx-auto max-w-3xl px-4 ${big ? "pb-16 pt-6" : "pb-4 pt-3"}`}>
-        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel/70 px-3 py-1 text-xs">
-          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+    <div className="mx-auto max-w-3xl px-6 pb-10 pt-16 sm:pt-24">
+      <Logo size={36} />
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight sm:text-4xl">{first ? `Bună, ${first}.` : "Bună."}</h1>
+      <p className="mt-2 text-lg text-muted">Cu ce te ajut azi?</p>
+      <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-muted">
+        {chip}
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-ok" />
           Online{model ? ` · ${model}` : ""}
-        </div>
-        {business && (
-          <div className="ml-2 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-accent/15 px-3 py-1 text-xs text-[#dcd8ff]">
-            Lucrăm pe: <b className="text-white">{business}</b>
-            {onClearBusiness && (
-              <button onClick={onClearBusiness} className="text-muted hover:text-white" title="Înapoi la toate afacerile" aria-label="Toate afacerile">
-                ✕
-              </button>
-            )}
-          </div>
-        )}
-        {big && (
-          <div className="mt-8 flex items-center gap-5">
-            <div className="hidden sm:block">
-              <div className="parallax" style={{ transform: "translate(calc(var(--px, 0) * 10px), calc(var(--py, 0) * 6px))" }}>
-                <Logo size={72} />
-              </div>
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{first ? `Salut, ${first}!` : "Salut!"}</h1>
-              <p className="text-xl text-[#d9d6ff] sm:text-2xl">Cu ce te pot ajuta astăzi?</p>
-              <p className="mt-2 text-sm text-muted">Analizăm. Planificăm. Construim. Împreună.</p>
-            </div>
-          </div>
-        )}
+        </span>
       </div>
     </div>
   );
 }
 
-// Comutator cu starea scrisă pe el: PORNIT / OPRIT, nu doar culoarea.
+// Comutator: eticheta, apoi un switch cu starea scrisă lângă (nu doar culoarea).
 function Toggle({ on, onClick, label, hint }: { on: boolean; onClick: () => void; label: string; hint: string }) {
   return (
     <button
@@ -527,10 +517,12 @@ function Toggle({ on, onClick, label, hint }: { on: boolean; onClick: () => void
       onClick={onClick}
       title={hint}
       aria-pressed={on}
-      className={`fx inline-flex items-center gap-2 rounded-full border py-1 pl-3 pr-1 transition ${on ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted hover:text-white"}`}
+      className={`inline-flex items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-panel-2 ${on ? "text-fg" : "text-muted"}`}
     >
+      <span className={`relative h-4 w-7 rounded-full transition ${on ? "bg-accent" : "bg-line"}`}>
+        <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-panel shadow transition-all ${on ? "left-3.5" : "left-0.5"}`} />
+      </span>
       {label}
-      <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${on ? "bg-emerald-500/25 text-emerald-200" : "bg-ink/60 text-muted"}`}>{on ? "PORNIT" : "OPRIT"}</span>
     </button>
   );
 }
@@ -543,37 +535,20 @@ const WEB_MODES: { value: ResearchMode; label: string; hint: string }[] = [
 
 function WebSwitch({ value, onChange }: { value: ResearchMode; onChange: (v: ResearchMode) => void }) {
   return (
-    <div className="fx inline-flex items-center gap-1 rounded-full border border-line py-0.5 pl-3 pr-0.5 text-muted" role="radiogroup" aria-label="Căutare web">
-      🌐 Web
-      {WEB_MODES.map((m) => (
-        <button
-          key={m.value}
-          type="button"
-          role="radio"
-          aria-checked={value === m.value}
-          title={m.hint}
-          onClick={() => onChange(m.value)}
-          className={`rounded-full px-2 py-0.5 text-[11px] transition ${value === m.value ? (m.value === "off" ? "bg-ink/70 text-white" : "bg-accent/30 font-semibold text-white") : "hover:text-white"}`}
-        >
-          {m.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Examples({ onPick }: { onPick: (t: string) => void }) {
-  return (
-    <div>
-      <p className="mb-3 text-sm text-muted">
-        Șase experți (vânzări, marketing, strategie, e-commerce, finanțe, psihologie & negociere) lucrează pe biblioteca ta și pe memoria afacerilor tale. Îți spun și când o idee nu stă în
-        picioare.
-      </p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {EXAMPLES.map((e) => (
-          <button key={e.text} onClick={() => onPick(e.text)} data-tilt="5" className="card flex gap-3 p-3 text-left text-sm text-[#d4d5ef] hover:border-accent/60">
-            <span className="text-lg">{e.icon}</span>
-            <span>{e.text}</span>
+    <div className="inline-flex items-center gap-2 px-2 text-muted" role="radiogroup" aria-label="Căutare web">
+      Web
+      <div className="inline-flex rounded-lg bg-panel-2 p-0.5">
+        {WEB_MODES.map((m) => (
+          <button
+            key={m.value}
+            type="button"
+            role="radio"
+            aria-checked={value === m.value}
+            title={m.hint}
+            onClick={() => onChange(m.value)}
+            className={`rounded-md px-2 py-0.5 text-[11px] transition ${value === m.value ? "bg-panel font-medium text-fg shadow-sm" : "hover:text-fg"}`}
+          >
+            {m.label}
           </button>
         ))}
       </div>
@@ -581,13 +556,33 @@ function Examples({ onPick }: { onPick: (t: string) => void }) {
   );
 }
 
-function UserBubble({ text }: { text: string }) {
-  const { userName } = useIdentity();
-  const initials = initialsOf(userName);
+function Examples({ onPick }: { onPick: (t: string) => void }) {
   return (
-    <div className="flex items-start justify-end gap-3">
-      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm border border-line bg-panel-2 px-4 py-3 text-sm">{text}</div>
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-glow text-xs font-bold">{initials}</div>
+    <div className="pb-6">
+      <div className="mb-3 text-xs font-medium uppercase tracking-wider text-muted">Începe de aici</div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {EXAMPLES.map((e) => (
+          <button
+            key={e.text}
+            onClick={() => onPick(e.text)}
+            className="rounded-xl border border-line bg-panel p-4 text-left text-sm leading-relaxed text-fg-soft transition hover:border-fg/25 hover:text-fg"
+          >
+            {e.text}
+          </button>
+        ))}
+      </div>
+      <p className="mt-6 text-sm leading-relaxed text-muted">
+        Șase experți (vânzări, marketing, strategie, e-commerce, finanțe, psihologie și negociere) lucrează pe biblioteca ta și pe memoria afacerilor tale. Îți spun și când o idee nu
+        stă în picioare.
+      </p>
+    </div>
+  );
+}
+
+function UserBubble({ text }: { text: string }) {
+  return (
+    <div className="flex justify-end">
+      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-panel-2 px-4 py-3 text-sm leading-relaxed text-fg">{text}</div>
     </div>
   );
 }
@@ -595,23 +590,22 @@ function UserBubble({ text }: { text: string }) {
 function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; showFollowUps: boolean; onFollowUp: (t: string) => void }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-accent/40 bg-accent/20">
-        <Logo size={22} />
+      <div className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-panel text-fg">
+        <Logo size={15} />
       </div>
-      <div className="card min-w-0 flex-1 p-4">
-        <div className="flex flex-col gap-3">
-          {m.specialists && m.specialists.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {m.specialists.map((s) => (
-                <span key={s} className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-xs text-[#dcd8ff]">
-                  {SPECIALIST_META[s]?.emoji} {SPECIALIST_META[s]?.name ?? s}
-                </span>
-              ))}
-            </div>
-          )}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+            <span className="font-medium text-fg">ElectroMind</span>
+            {m.specialists?.map((s) => (
+              <span key={s} className="rounded-md bg-panel-2 px-1.5 py-0.5">
+                {SPECIALIST_META[s]?.name ?? s}
+              </span>
+            ))}
+          </div>
 
           {m.thinking && (
-            <details className="rounded-lg border border-line/70 bg-ink/40 px-3 py-2 text-xs text-muted">
+            <details className="rounded-lg border border-line/70 bg-panel-2 px-3 py-2 text-xs text-muted">
               <summary className="cursor-pointer select-none">Raționament</summary>
               <div className="mt-2 whitespace-pre-wrap">{m.thinking}</div>
             </details>
@@ -620,8 +614,8 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
           {m.activity && m.activity.length > 0 && (
             <div className="flex flex-wrap gap-1.5 text-[11px] text-muted">
               {m.activity.map((a, i) => (
-                <span key={i} className="rounded-md bg-ink/50 px-2 py-0.5">
-                  ⚙️ {a}
+                <span key={i} className="rounded-md border border-line px-2 py-0.5">
+                  {a}
                 </span>
               ))}
             </div>
@@ -631,7 +625,7 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
 
           {m.streaming && m.status && (
             <div className="flex items-center gap-2 text-sm text-muted">
-              <span className="dot-pulse text-accent-2">
+              <span className="dot-pulse text-fg">
                 <span>●</span>
                 <span>●</span>
                 <span>●</span>
@@ -641,19 +635,19 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
           )}
 
           {m.critique !== undefined && m.critique !== "" && (
-            <div className="rounded-xl border border-rose-400/30 bg-rose-500/[0.07] p-4">
-              <div className="mb-2 text-sm font-semibold text-rose-300">😈 Avocatul diavolului</div>
+            <div className="rounded-xl border border-line bg-panel p-5">
+              <div className="mb-3 text-xs font-medium uppercase tracking-wider text-muted">Avocatul diavolului</div>
               <Markdown>{m.critique}</Markdown>
             </div>
           )}
 
-          {m.error && <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{m.error}</div>}
-          {m.notice && <div className="rounded-lg border border-line bg-ink/40 px-3 py-2 text-xs text-muted">{m.notice}</div>}
+          {m.error && <div className="rounded-lg border border-err/40 bg-err/10 px-3 py-2 text-sm text-err">{m.error}</div>}
+          {m.notice && <div className="rounded-lg border border-line bg-panel-2 px-3 py-2 text-xs text-muted">{m.notice}</div>}
 
           {showFollowUps && (
-            <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+            <div className="flex flex-wrap gap-2">
               {FOLLOW_UPS.map((f) => (
-                <button key={f.label} onClick={() => onFollowUp(f.prompt)} className="rounded-lg border border-line bg-ink/40 px-3 py-1.5 text-xs text-[#d4d5ef] hover:border-accent/60 hover:text-white">
+                <button key={f.label} onClick={() => onFollowUp(f.prompt)} className="rounded-full border border-line px-3 py-1.5 text-xs text-fg-soft transition hover:border-fg/30 hover:text-fg">
                   {f.label}
                 </button>
               ))}
@@ -661,7 +655,7 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
           )}
 
           {!m.streaming && m.webErrors && m.webErrors.length > 0 && (
-            <div className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            <div className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-warn">
               Căutarea web a eșuat ({[...new Set(m.webErrors)].join(", ")}). Ce e mai sus vine din bibliotecă, memorie și cunoștințe generale.
             </div>
           )}
@@ -677,10 +671,10 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
               </summary>
               <ul className="mt-2 flex flex-col gap-2">
                 {m.sources?.map((s, i) => (
-                  <li key={i} className="rounded-lg border border-line bg-ink/40 p-2">
-                    <div className="text-[#d4d5ef]">
-                      {s.layer === "expert" ? "🎓 " : ""}
-                      {SPECIALIST_META[s.specialist]?.emoji} {s.title}
+                  <li key={i} className="rounded-lg border border-line bg-panel p-3">
+                    <div className="text-fg-soft">
+                      {s.layer === "expert" ? "Modul expert · " : ""}
+                      {s.title}
                       {s.heading ? ` — ${s.heading}` : ""}
                     </div>
                     <div className="mt-1 line-clamp-2">{s.excerpt}</div>
@@ -693,7 +687,7 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
                             target="_blank"
                             rel="noopener noreferrer"
                             title={`${c.title} — nivel ${c.evidence}${c.status !== "ok" ? ` (${c.status})` : ""}`}
-                            className={`rounded-md border px-1.5 py-0.5 text-[11px] ${EVIDENCE_STYLE[c.evidence] ?? "border-line"} ${c.status === "retras" ? "line-through decoration-rose-400/70" : ""}`}
+                            className={`rounded-md border px-1.5 py-0.5 text-[11px] ${EVIDENCE_STYLE[c.evidence] ?? "border-line"} ${c.status === "retras" ? "line-through decoration-err/70" : ""}`}
                           >
                             {c.status === "contestat" ? "⚠ " : ""}
                             {c.evidence} · {c.label}
@@ -705,8 +699,7 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
                 ))}
                 {m.webSources?.map((w) => (
                   <li key={w.url}>
-                    🌐{" "}
-                    <a href={w.url} target="_blank" rel="noopener noreferrer" className="text-accent-2 underline">
+                    <a href={w.url} target="_blank" rel="noopener noreferrer" className="text-fg-soft underline decoration-line underline-offset-2 hover:text-fg">
                       {w.title || w.url}
                     </a>
                   </li>
@@ -777,7 +770,7 @@ function FeedbackBar({ id, initial }: { id: number; initial?: Feedback }) {
   }
 
   const btn = (active: boolean) =>
-    `rounded-md border px-2 py-1 text-xs transition ${active ? "border-white/40 bg-white/10 text-white" : "border-line text-muted hover:text-white"}`;
+    `rounded-md border px-2 py-1 text-xs transition ${active ? "border-fg/30 bg-fg/10 text-fg" : "border-line text-muted hover:text-fg"}`;
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
       <span>Cum a fost răspunsul?</span>

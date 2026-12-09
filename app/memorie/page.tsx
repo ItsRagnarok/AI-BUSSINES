@@ -94,7 +94,7 @@ export default function MemoryPage() {
           <p className="mt-2 text-sm text-muted">
             {current ? (
               <>
-                Afișez memoria pentru <b className="text-white">{current.name}</b> plus ce e general (despre tine). Celelalte afaceri nu apar aici și nici în sfaturile pentru {current.name}.
+                Afișez memoria pentru <b className="text-fg">{current.name}</b> plus ce e general (despre tine). Celelalte afaceri nu apar aici și nici în sfaturile pentru {current.name}.
               </>
             ) : (
               <>Afișez memoria tuturor afacerilor. Alege o afacere din stânga ca să vezi doar ce ține de ea.</>
@@ -102,8 +102,8 @@ export default function MemoryPage() {
           </p>
 
           {openItems.length > 0 && (
-            <div className="mt-4 rounded-xl border border-accent/40 bg-accent/10 p-3 text-sm">
-              ⏳ <b>{openItems.length}</b> decizii/experimente în așteptare. Advisorul te va întreba de ele și te ajută să le deblochezi.
+            <div className="mt-4 rounded-xl border border-line bg-panel-2 p-3 text-sm">
+              <b>{openItems.length}</b> decizii/experimente în așteptare. Advisorul te va întreba de ele și te ajută să le deblochezi.
             </div>
           )}
 
@@ -114,7 +114,7 @@ export default function MemoryPage() {
                   type="button"
                   key={k}
                   onClick={() => setKind(k)}
-                  className={`rounded-full border px-3 py-1 text-xs ${kind === k ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted"}`}
+                  className={`rounded-full border px-3 py-1 text-xs ${kind === k ? "border-accent bg-accent text-accent-fg" : "border-line text-muted"}`}
                 >
                   {label}
                 </button>
@@ -155,16 +155,16 @@ export default function MemoryPage() {
               <button disabled={!title.trim() || !content.trim()} className="btn-primary rounded-lg px-4 py-2 text-sm font-semibold">
                 Salvează
               </button>
-              {error && <span className="text-sm text-red-300">{error}</span>}
+              {error && <span className="text-sm text-err">{error}</span>}
             </div>
           </form>
 
           <div className="mt-6 flex flex-wrap gap-1.5 text-xs">
-            {[["toate", "Toate"], ["deschise", "⏳ În așteptare"], ...Object.entries(MEMORY_KINDS)].map(([k, label]) => (
+            {[["toate", "Toate"], ["deschise", "În așteptare"], ...Object.entries(MEMORY_KINDS)].map(([k, label]) => (
               <button
                 key={k}
                 onClick={() => setFilter(k)}
-                className={`rounded-full border px-3 py-1 ${filter === k ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted"}`}
+                className={`rounded-full border px-3 py-1 ${filter === k ? "border-accent bg-accent text-accent-fg" : "border-line text-muted"}`}
               >
                 {label}
               </button>
@@ -176,11 +176,11 @@ export default function MemoryPage() {
             {shown.map((m) => (
               <li key={m.id} className="rounded-xl border border-line bg-panel p-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                  <span className="rounded bg-panel-2 px-2 py-0.5 text-[#cfd7e6]">{MEMORY_KINDS[m.kind] ?? m.kind}</span>
+                  <span className="rounded bg-panel-2 px-2 py-0.5 text-fg-soft">{MEMORY_KINDS[m.kind] ?? m.kind}</span>
                   <select
                     value={m.business_id ?? ""}
                     onChange={(e) => patch(m.id, { business_id: e.target.value || null })}
-                    className={`rounded border px-1.5 py-0.5 text-[11px] outline-none ${m.business_id ? "border-accent/40 bg-accent/10 text-[#dcd8ff]" : "border-line bg-ink text-muted"}`}
+                    className={`rounded border px-1.5 py-0.5 text-[11px] outline-none ${m.business_id ? "border-line bg-panel-2 text-fg-soft" : "border-line bg-ink text-muted"}`}
                     title="Afacerea acestei memorii"
                     aria-label={`Afacere: ${businessName(m.business_id) ?? "general"}`}
                   >
@@ -191,26 +191,26 @@ export default function MemoryPage() {
                       </option>
                     ))}
                   </select>
-                  {m.status === "deschis" && <span className="rounded bg-accent/25 px-2 py-0.5 text-accent-2">în așteptare</span>}
-                  {m.pinned && <span>📌</span>}
-                  {m.source === "ai" && <span title="Salvat de advisor">🤖</span>}
+                  {m.status === "deschis" && <span className="rounded bg-warn/10 px-2 py-0.5 text-warn">în așteptare</span>}
+                  {m.pinned && <span className="text-[10px] uppercase tracking-wide text-muted">fixat</span>}
+                  {m.source === "ai" && <span className="text-[10px] uppercase tracking-wide text-muted" title="Salvat de advisor">AI</span>}
                   <span>{m.created_at.slice(0, 10)}</span>
                   <span className="ml-auto flex gap-3">
                     {(m.kind === "decizie" || m.kind === "experiment") && (
-                      <button onClick={() => patch(m.id, { status: m.status === "deschis" ? "inchis" : "deschis" })} className="hover:text-white">
+                      <button onClick={() => patch(m.id, { status: m.status === "deschis" ? "inchis" : "deschis" })} className="hover:text-fg">
                         {m.status === "deschis" ? "✓ Rezolvat" : "Redeschide"}
                       </button>
                     )}
-                    <button onClick={() => patch(m.id, { pinned: !m.pinned })} className="hover:text-white">
+                    <button onClick={() => patch(m.id, { pinned: !m.pinned })} className="hover:text-fg">
                       {m.pinned ? "Desprinde" : "Fixează"}
                     </button>
-                    <button onClick={() => remove(m.id)} className="hover:text-red-400">
+                    <button onClick={() => remove(m.id)} className="hover:text-err">
                       Șterge
                     </button>
                   </span>
                 </div>
                 <div className="mt-2 text-sm font-medium">{m.title}</div>
-                <div className="mt-1 whitespace-pre-wrap text-sm text-[#cfd7e6]">{m.content}</div>
+                <div className="mt-1 whitespace-pre-wrap text-sm text-fg-soft">{m.content}</div>
               </li>
             ))}
           </ul>

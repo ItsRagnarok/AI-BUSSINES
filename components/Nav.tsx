@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { IconBook, IconBrain, IconChat, IconLogout } from "./Icons";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 import { initialsOf, useIdentity } from "./IdentityProvider";
 
 const LINKS = [
@@ -22,8 +23,8 @@ export function Nav() {
           <Link
             key={href}
             href={href}
-            className={`fx flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
-              active ? "border border-accent/50 bg-accent/20 text-white shadow-[0_0_24px_-8px_rgba(111,92,255,0.8)]" : "border border-transparent text-muted hover:bg-panel-2 hover:text-white"
+            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
+              active ? "bg-panel-2 font-medium text-fg" : "text-muted hover:bg-panel-2 hover:text-fg"
             }`}
           >
             <Icon />
@@ -38,33 +39,32 @@ export function Nav() {
 export function Brand({ compact = false }: { compact?: boolean }) {
   const { appName } = useIdentity();
   return (
-    <div className={`flex items-center gap-3 ${compact ? "" : "px-1 py-1"}`}>
-      <Logo size={compact ? 28 : 38} />
+    <div className={`flex items-center gap-2.5 ${compact ? "" : "px-2 py-1"}`}>
+      <Logo size={compact ? 22 : 26} />
       <div>
-        <div className={`${compact ? "text-sm" : "text-base"} font-bold leading-tight tracking-tight`}>{appName}</div>
-        <div className="text-[11px] leading-tight text-muted">AI Business Advisor</div>
+        <div className="text-sm font-semibold leading-tight tracking-tight">{appName}</div>
+        {!compact && <div className="text-[11px] leading-tight text-muted">Business Advisor</div>}
       </div>
     </div>
   );
 }
 
 export function UserCard() {
-  const { userName } = useIdentity();
+  const { userName, guest } = useIdentity();
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
     window.location.href = "/login";
   }
   const initials = initialsOf(userName);
   return (
-    <div className="card flex items-center gap-3 p-2.5">
-      <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-accent to-glow text-xs font-bold">{initials}</div>
+    <div className="flex items-center gap-3 border-t border-line px-1 pt-4">
+      <div className="grid h-8 w-8 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-fg">{initials}</div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium">{userName || "Contul tău"}</div>
-        <div className="flex items-center gap-1.5 text-[11px] text-muted">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Personal
-        </div>
+        <div className="text-[11px] text-muted">{guest ? "Cont de test" : "Personal"}</div>
       </div>
-      <button onClick={logout} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-white" title="Ieșire" aria-label="Ieșire">
+      <ThemeToggle />
+      <button onClick={logout} className="rounded-lg p-1.5 text-muted hover:bg-panel-2 hover:text-fg" title="Ieșire" aria-label="Ieșire">
         <IconLogout />
       </button>
     </div>
