@@ -109,7 +109,7 @@
     "finding": "Model al comportamentului consumatorului care codifică mental combinații de câștiguri și pierderi cu funcția de valoare din teoria perspectivei și introduce conceptul de „utilitate a tranzacției”, cu implicații pentru pricing.",
     "caveats": "Model teoretic ilustrat cu exemple și scenarii, nu cu experimente de teren mari.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1287/mksc.4.3.199"
+    "verification_url": "https://doi.org/10.1287/mksc.4.3.199"
   },
   {
     "key": "thaler-1999",
@@ -269,7 +269,7 @@
     "finding": "În șase experimente, evaluările inițiale ale unor produse familiare și experiențe simple au fost puternic influențate de ancore arbitrare (uneori derivate din codul de asigurare socială), iar evaluările ulterioare au fost coerente între ele.",
     "caveats": "Replicarea Maniadis, Tufano & List (2014) a găsit un efect de aproximativ jumătate (practic zero înainte de excluderea valorilor extreme), iar alte replicări independente au găsit efecte mai slabe.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1162/00335530360535153"
+    "verification_url": "https://doi.org/10.1162/00335530360535153"
   },
   {
     "key": "maniadis-tufano-list-2014",
@@ -289,7 +289,7 @@
   },
   {
     "key": "anderson-simester-2003",
-    "authors": "Eric T. Anderson, Duncan Simester (prenumele complet al celui de-al doilea autor: de verificat)",
+    "authors": "Eric T. Anderson, Duncan I. Simester",
     "year": 2003,
     "title": "Effects of $9 Price Endings on Retail Sales: Evidence from Field Experiments",
     "venue": "Quantitative Marketing and Economics, 1(1), 93–110",
@@ -298,11 +298,10 @@
     "status": "ok",
     "url": "https://doi.org/10.1023/A:1023581927405",
     "doi": "10.1023/A:1023581927405",
-    "finding": "Studiu cu experimente de teren în retail despre efectul terminațiilor de preț în 9 asupra vânzărilor (în modul este citat doar existența testului, fără rezultate).",
-    "caveats": "Existența, autorii, revista și titlul au fost confirmate prin metadatele DOI (Crossref); rezultatele NU au fost verificate.",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Rezultatele studiului: direcția și mărimea efectului terminațiilor în 9 asupra cererii, contextul (tip de retailer/catalog), eventuale condiții (produse noi vs vechi)."
+    "finding": "Trei experimente de teren în care s-a variat terminația prețului: în toate trei, prețul terminat în 9 a crescut cererea; efectul a fost mai puternic la produsele noi decât la cele vândute în anii anteriori și mai slab când retailerul folosea mesaje „Sale”. Într-un catalog de îmbrăcăminte, cererea a fost mai mare la 49 $ decât la un preț mai mic, deci terminația poate crește cererea chiar la un preț mai mare.",
+    "caveats": "Mărimea exactă a efectelor nu a fost verificată pe textul integral (doar rezumat și recenzii); experimente în cataloage de retail din SUA, nu B2B și nu online. Autorii sugerează că efectul e mai mare când clienții au informații limitate despre preț.",
+    "verified": true,
+    "verification_url": "https://ideas.repec.org/a/kap/qmktec/v1y2003i1p93-110.html"
   },
   {
     "key": "arkes-blumer-1985",
@@ -315,11 +314,10 @@
     "status": "ok",
     "url": "https://doi.org/10.1016/0749-5978(85)90049-4",
     "doi": "10.1016/0749-5978(85)90049-4",
-    "finding": "Documentează tendința de a continua o investiție după ce s-au investit bani, efort sau timp (efectul costurilor irecuperabile); în modul este citat doar conceptul, fără rezultate numerice.",
-    "caveats": "Existența, autorii, revista și titlul au fost confirmate prin metadatele DOI (Crossref); rezultatele experimentelor NU au fost verificate.",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Conținutul experimentelor, în special experimentul de teren cu abonamente la teatru (diferența de prezență între cei care au plătit preț întreg și cei cu reducere) și mărimea efectelor."
+    "finding": "Zece experimente despre efectul costurilor irecuperabile. În experimentul de teren (abonamente la teatrul Ohio University, 1982–1983), cei care au plătit prețul întreg au mers la mai multe spectacole în prima jumătate a stagiunii (4,11) decât cei cu reducere de 2 $ (3,32) sau 7 $ (3,29); în a doua jumătate diferența nu a mai fost semnificativă.",
+    "caveats": "Eșantion mic (60 de cumpărători) și efect care dispare după ~6 luni; descrierile ulterioare ale prețurilor diferă ușor de textul din 1985, folosește cifrele din articolul original.",
+    "verified": true,
+    "verification_url": "https://doi.org/10.1016/0749-5978(85)90049-4"
   },
   {
     "key": "dellavigna-linos-2022",
@@ -335,7 +333,7 @@
     "finding": "126 de studii randomizate (23 de milioane de persoane) ale două mari unități de nudge din SUA: efect mediu de 1,4 puncte procentuale (+8,0%) la scară, față de 8,7 puncte procentuale (+33,4%) în studiile publicate în reviste; publicarea selectivă și puterea scăzută explică ~70% din diferență.",
     "caveats": "Intervenții guvernamentale (scrisori, emailuri), nu comerciale.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.3982/ECTA18709"
+    "verification_url": "https://doi.org/10.3982/ECTA18709"
   },
   {
     "key": "mertens-etal-2022",
@@ -351,7 +349,7 @@
     "finding": "Peste 200 de studii și 450 de efecte (n = 2.149.683): efect mediu d = 0,45 (IÎ 95% 0,39–0,52); intervențiile asupra structurii deciziei depășesc constant pe cele de informare sau de asistență; autorii semnalează bias de publicare moderat.",
     "caveats": "Reanaliza Maier et al. (2022) cu corecție pentru biasul de publicare nu mai găsește dovezi pentru un efect general. Articolul are o corecție publicată (2022).",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1073/pnas.2107346118"
+    "verification_url": "https://doi.org/10.1073/pnas.2107346118"
   },
   {
     "key": "maier-etal-2022",
@@ -367,7 +365,7 @@
     "finding": "Reanaliza datelor Mertens et al. cu meta-analiză bayesiană robustă: după corecția pentru biasul de publicare nu rămân dovezi pentru un efect general (d combinat 0,04, IÎ 0,00–0,14); dovezi împotriva efectului pentru intervențiile de informare și asistență, neconcludente pentru cele de structură; eterogenitate prezentă, deci unele nudge-uri pot funcționa.",
     "caveats": "Scrisoare/reanaliză; metodele de corecție a biasului de publicare au propriile ipoteze.",
     "verified": true,
-    "verification_url": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.1073/pnas.2200300119?fields=title,abstract"
+    "verification_url": "https://doi.org/10.1073/pnas.2200300119"
   },
   {
     "key": "open-science-collaboration-2015",
@@ -415,6 +413,6 @@
     "finding": "Cinci replicări conceptuale (n = 4.559) și o replicare directă preînregistrată de mare putere (n = 1.235), realizate cu autorii originali, nu au găsit niciun efect al semnăturii la început asupra raportării oneste.",
     "caveats": "Crossref indică o corecție publicată în 2026 la acest articol; conținutul corecției nu a fost verificat.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1073/pnas.1911695117"
+    "verification_url": "https://doi.org/10.1073/pnas.1911695117"
   }
 ]

@@ -8,13 +8,12 @@
     "kind": "practitioner",
     "evidence": "D",
     "status": "ok",
-    "url": null,
+    "url": "https://www.penguin.co.uk/books/289/289806/traction/9780241242537.html",
     "doi": null,
     "finding": "Cadrul „Bullseye” pentru selecția canalelor: listezi toate cele 19 canale de tracțiune, le ordonezi pe cercuri (promițătoare, plauzibile, improbabile), testezi ieftin câteva din cercul interior și te concentrezi pe canalul care funcționează.",
-    "caveats": "Experiență de practician, nu cercetare testată; testele scurte pot da fals negative pentru canalele care se maturizează lent.",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Existența și bibliografia cărții (autori, an 2014/2015, editură Portfolio), numărul de 19 canale și descrierea pașilor Bullseye. Site-ul tractionbook.com a returnat 503, iar bugetul de căutare a fost epuizat; nu a putut fi confirmat în această sesiune."
+    "caveats": "Experiență de practician, nu cercetare testată; testele scurte pot da fals negative pentru canalele care se maturizează lent. Lista completă a celor 19 canale e confirmată doar prin rezumate secundare.",
+    "verified": true,
+    "verification_url": "https://www.penguin.co.uk/books/289/289806/traction/9780241242537.html"
   },
   {
     "key": "balfour-2017",

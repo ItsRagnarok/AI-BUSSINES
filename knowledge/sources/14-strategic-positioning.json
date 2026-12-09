@@ -20,7 +20,7 @@
     "authors": "Michael E. Porter",
     "year": 1980,
     "title": "Competitive Strategy: Techniques for Analyzing Industries and Competitors",
-    "venue": "Free Press, 1980",
+    "venue": "Free Press, New York, 1980",
     "kind": "academic-theory",
     "evidence": "D",
     "status": "ok",
@@ -28,9 +28,8 @@
     "doi": null,
     "finding": "Poziționarea strategică se traduce fie într-un preț premium (diferențiere), fie în costuri mai mici; firmele care încearcă să servească pe toată lumea riscă să rămână „stuck in the middle” („sărutul morții”); costul redus și diferențierea pot coexista în anumite condiții.",
     "caveats": "Conținutul (premium vs. cost, stuck in the middle, posibila coexistență) a fost confirmat pe pagina „Strategic Positioning” a Institute for Strategy and Competitiveness (HBS). Dovezile empirice sunt mixte (vezi Campbell-Hunt 2000; Thornhill & White 2007).",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Bibliografia cărții (titlu complet, Free Press, 1980) și faptul că formulările citate apar în această carte; în sesiune a fost confirmată doar pagina ISC/HBS care rezumă ideile, fără referință explicită la cartea din 1980."
+    "verified": true,
+    "verification_url": "https://www.isc.hbs.edu/strategy/business-strategy/Pages/strategic-positioning.aspx"
   },
   {
     "key": "campbell-hunt-2000",

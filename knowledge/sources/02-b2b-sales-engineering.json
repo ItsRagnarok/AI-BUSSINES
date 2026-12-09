@@ -16,18 +16,18 @@
     "verification_url": "https://gcom.pdo.aws.gartner.com/smarterwithgartner/b2b-sales-reps-maximize-customer-interactions"
   },
   {
-    "key": "gartner-2025-buying-group-conflict",
+    "key": "gartner-2025-buying-conflict",
     "authors": "Gartner",
     "year": 2025,
-    "title": "Gartner Sales Survey Finds 74% of B2B Buyer Teams Demonstrate \"Unhealthy Conflict\" During The Decision Process",
-    "venue": "Gartner, comunicat de presă, 7 mai 2025",
+    "title": "Gartner Sales Survey Finds 74% of B2B Buyer Teams Demonstrate \"Unhealthy Conflict\" During The Decision Process (comunicat de presă, 7 mai 2025)",
+    "venue": "Gartner Newsroom",
     "kind": "industry-report",
     "evidence": "C",
     "status": "ok",
     "url": "https://www.gartner.com/en/newsroom/press-releases/2025-05-07-gartner-sales-survey-finds-74-percent-of-b2b-buyer-teams-demonstrate-unhealthy-conflict-during-the-decision-process",
     "doi": null,
-    "finding": "Sondaj pe 632 de cumpărători B2B (august–septembrie 2024): 74% dintre echipele de cumpărare manifestă conflict nesănătos în procesul de decizie; grupurile care ajung la consens raportează de ~2,5 ori mai des o tranzacție de calitate înaltă.",
-    "caveats": "Măsuri auto-declarate de cumpărători (percepție, nu proces observat); asociere, nu cauzalitate. Alte publicații Gartner raportează multiplicatori diferiți pentru factori înrudiți (ex. ~3x pentru relevanța pentru grup; ~3x pentru informația percepută ca utilă), iar un studiu Gartner din 2026 dă 68% conflict, pe alt eșantion. Pagina a fost confirmată prin rezultatele de căutare (accesul direct a dat 403).",
+    "finding": "Sondaj pe 632 de cumpărători B2B (august–septembrie 2024): 74% dintre echipele de cumpărare manifestă conflict nesănătos în procesul de decizie; grupurile care ajung la consens sunt de aproximativ 2,5 ori mai predispuse să raporteze o afacere de calitate.",
+    "caveats": "Sondaj de consultanță; „calitatea afacerii” e auto-raportată. Un studiu Gartner din 2026 raportează 68% pentru un alt eșantion — nu se amestecă cifrele. Pagina a returnat 403 la accesare directă; cifrele confirmate din fragmentele indexate.",
     "verified": true,
     "verification_url": "https://www.gartner.com/en/newsroom/press-releases/2025-05-07-gartner-sales-survey-finds-74-percent-of-b2b-buyer-teams-demonstrate-unhealthy-conflict-during-the-decision-process"
   },

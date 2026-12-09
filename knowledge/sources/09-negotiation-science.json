@@ -13,7 +13,7 @@
     "finding": "Efectul primei oferte rămâne robust între culturi și în negocieri cu mai multe subiecte; negociatorii cu putere scăzută beneficiază și ei de a deschide primii; în negocierile cu subiecte distributive, integrative și compatibile, prima ofertă acționează prin subiectele distributive, nu prin cele integrative sau compatibile.",
     "caveats": "Patru studii experimentale cu scenarii; nu e un studiu de teren.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1177/0146167213499236"
+    "verification_url": "https://doi.org/10.1177/0146167213499236"
   },
   {
     "key": "lax-sebenius-2003",
@@ -45,7 +45,7 @@
     "finding": "În trei experimente, partea care a făcut prima ofertă (cumpărător sau vânzător) a obținut un rezultat mai bun, iar prima ofertă a prezis puternic prețul final; avantajul a dispărut când cel care primea oferta s-a concentrat pe alternativele celuilalt, pe prețul de rezervă al celuilalt sau pe propria țintă; efectele au apărut și față în față, și prin e-mail.",
     "caveats": "Experimente cu scenarii de negociere (studenți); efectul primei oferte a fost ulterior confirmat în alte contexte (Gunia et al., 2013).",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1037/0022-3514.81.4.657"
+    "verification_url": "https://doi.org/10.1037/0022-3514.81.4.657"
   },
   {
     "key": "schweinsberg-etal-2012",
@@ -93,7 +93,7 @@
     "finding": "În cinci studii, ofertele sub formă de interval influențează destinatarii prin ambele capete (efect informațional asupra estimării prețului de rezervă și efect de politețe — contraofertele extreme par mai puțin politicoase); anumite intervale aduc condiții mai bune fără costuri relaționale, altele beneficii relaționale fără costuri pentru acord; limite legate de lățimea și extremitatea intervalului.",
     "caveats": "Scenarii scrise și negocieri în perechi în laborator.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1037/pspi0000016"
+    "verification_url": "https://doi.org/10.1037/pspi0000016"
   },
   {
     "key": "leonardelli-etal-2019",
@@ -109,7 +109,7 @@
     "finding": "În șase experimente, ofertele multiple echivalente simultane (MESO), comparativ cu o singură ofertă-pachet, au produs ancore mai puternice și rezultate mai bune pentru ofertant (percepție de sinceritate), valoare comună mai mare (șansă mai mare ca o variantă să fie atractivă pentru destinatar) și un climat mai cooperant.",
     "caveats": "Experimente de laborator; fără date de teren din vânzări.",
     "verified": true,
-    "verification_url": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.1016/j.obhdp.2019.01.007?fields=title,abstract"
+    "verification_url": "https://doi.org/10.1016/j.obhdp.2019.01.007"
   },
   {
     "key": "van-kleef-etal-2004",
@@ -125,7 +125,7 @@
     "finding": "În negocieri mediate de computer, participanții au cedat mai mult unui oponent furios decât unuia fericit, folosind emoția pentru a-i deduce limita („urmărire”); efectul a dispărut când oponentul făcea concesii mari; comunicările furioase au indus teamă, care a modificat efectul.",
     "caveats": "Negocieri scurte, simulate, cu emoție comunicată explicit; costurile relaționale pe termen lung nu au fost măsurate.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1037/0022-3514.86.1.57"
+    "verification_url": "https://doi.org/10.1037/0022-3514.86.1.57"
   },
   {
     "key": "axelrod-hamilton-1981",
@@ -141,7 +141,7 @@
     "finding": "Un model bazat pe dilema prizonierului repetată și rezultatele unui turneu pe calculator arată cum cooperarea bazată pe reciprocitate poate apărea într-un mediu necooperant, poate prospera între multe strategii și poate rezista invaziei odată stabilită.",
     "caveats": "Model teoretic și simulare, cu aplicații discutate în biologie; transferul la negocieri comerciale e interpretare. Cartea lui Axelrod „The Evolution of Cooperation” (1984) nu a fost verificată separat.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1126/science.7466396"
+    "verification_url": "https://doi.org/10.1126/science.7466396"
   },
   {
     "key": "schelling-1960",
@@ -155,10 +155,9 @@
     "url": null,
     "doi": null,
     "finding": "Analiza angajamentului strategic: un actor își poate întări poziția în negociere limitându-și vizibil și credibil propriile opțiuni.",
-    "caveats": "Folosit doar pentru ideea generală de angajament credibil.",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Existența și datele cărții (titlu, editură, an 1960) și faptul că ideea de angajament credibil prin limitarea propriilor opțiuni este formulată acolo."
+    "caveats": "Folosit doar pentru ideea generală de angajament credibil; cartea adună articole publicate de Schelling în 1957–1960. Cadru teoretic, nu test empiric în negocieri comerciale.",
+    "verified": true,
+    "verification_url": "https://www.econlib.org/library/Enc/bios/Schelling.html"
   },
   {
     "key": "brandenburger-nalebuff-1995",
@@ -172,10 +171,9 @@
     "url": "https://hbr.org/1995/07/the-right-game-use-game-theory-to-shape-strategy",
     "doi": null,
     "finding": "Afacerile pot reuși fără ca alții să piardă, iar o companie poate eșua oricât de bine ar juca dacă joacă jocul greșit; strategia include schimbarea jocului.",
-    "caveats": "Ideea centrală, autorii și data au fost confirmate pe hbr.org; componentele acronimului PARTS (Players, Added values, Rules, Tactics, Scope) NU au putut fi confirmate pe textul accesibil (paywall). Inițialele mijlocii ale autorilor nu au fost verificate.",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Componentele cadrului PARTS (Players, Added values, Rules, Tactics, Scope) și conceptul de „value net” în textul articolului; existența și ideea centrală sunt confirmate la https://hbr.org/1995/07/the-right-game-use-game-theory-to-shape-strategy."
+    "caveats": "Articolul (HBR, iulie–august 1995) a fost confirmat pe hbr.org; cele cinci elemente PARTS (Players, Added values, Rules, Tactics, Scope) sunt confirmate prin surse secundare, inclusiv California Management Review (2020), nu pe textul integral (paywall). Cadru conceptual de practician, nu testat empiric.",
+    "verified": true,
+    "verification_url": "https://cmr.berkeley.edu/2020/07/management-game-theory-strategy"
   },
   {
     "key": "jap-2003",
@@ -191,7 +189,7 @@
     "finding": "Cvasi-experiment cu șase licitații inverse online la un mare cumpărător industrial: licitațiile au crescut convingerea furnizorilor noi și existenți că cumpărătorul acționează oportunist, mai ales la licitațiile cu ofertă deschisă; economiile au fost specifice categoriei și nu au depins sistematic de formatul deschis/sigilat.",
     "caveats": "Un singur cumpărător; studiu exploratoriu.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1509/jmkg.67.3.96.18651"
+    "verification_url": "https://doi.org/10.1509/jmkg.67.3.96.18651"
   },
   {
     "key": "jap-2007",
@@ -207,23 +205,22 @@
     "finding": "Analiza a 25 de cvasi-experimente (125 de furnizori, contracte de 385 milioane de dolari): relația cumpărător–furnizor e afectată mai puțin când sunt mai mulți ofertanți, miza e mai mare și prețul mai puțin vizibil; scăderile mari de preț pe parcursul licitației dăunează relației.",
     "caveats": "Context de achiziții industriale mari din SUA.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/https://doi.org/10.1509/jmkg.71.1.146"
+    "verification_url": "https://doi.org/10.1509/jmkg.71.1.146"
   },
   {
     "key": "voss-raz-2016",
     "authors": "Chris Voss, Tahl Raz",
     "year": 2016,
     "title": "Never Split the Difference: Negotiating As If Your Life Depended On It",
-    "venue": "Harper Business",
+    "venue": "Harper Business, 2016 (ISBN 978-0-06-240780-1)",
     "kind": "practitioner",
     "evidence": "D",
     "status": "ok",
-    "url": null,
+    "url": "https://www.publishersweekly.com/9780062407801",
     "doi": null,
     "finding": "Carte de practician care popularizează etichetarea, oglindirea, întrebările calibrate și auditul acuzațiilor, pornind din experiența negocierilor cu luări de ostatici.",
     "caveats": "Anecdote și experiență, fără studii controlate în vânzări B2B.",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Datele bibliografice exacte (coautor Tahl Raz, editura Harper Business, anul 2016, subtitlul) — sursa nu a putut fi confirmată prin căutare în această sesiune."
+    "verified": true,
+    "verification_url": "https://www.publishersweekly.com/9780062407801"
   }
 ]

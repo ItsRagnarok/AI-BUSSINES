@@ -333,7 +333,7 @@
     "finding": "Calitatea unei judecăți intuitive depinde de predictibilitatea mediului și de ocazia decidentului de a învăța regularitățile lui; experiența subiectivă (încrederea) nu este un indicator fiabil al acurateței.",
     "caveats": "Sinteză teoretică între două tradiții de cercetare.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1037/a0016755"
+    "verification_url": "https://doi.org/10.1037/a0016755"
   },
   {
     "key": "howard-1966",
@@ -381,7 +381,7 @@
     "finding": "65 de studii (101 efecte, 3.189 grupuri): grupurile menționează informația comună cu circa două abateri standard mai mult decât pe cea unică; grupurile cu profil ascuns au de opt ori mai puține șanse să găsească soluția decât cele cu informație completă; mediul de comunicare nu a influențat rezultatul.",
     "caveats": "Studii majoritar de laborator, pe sarcini cu soluție corectă cunoscută.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1177/1088868311417243"
+    "verification_url": "https://doi.org/10.1177/1088868311417243"
   },
   {
     "key": "esser-1998",

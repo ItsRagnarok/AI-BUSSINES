@@ -45,7 +45,7 @@
     "finding": "Pe circa 35.000 de fabrici americane (2010 și 2015), practicile de management structurate explică peste 20% din variația productivității, cel puțin cât R&D, TIC sau capitalul uman; 40% din variația practicilor există între fabrici ale aceleiași firme.",
     "caveats": "Industrie prelucrătoare din SUA; asocieri, cu unele surse de variație cvasi-experimentale.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1257/aer.20170491"
+    "verification_url": "https://doi.org/10.1257/aer.20170491"
   },
   {
     "key": "goldratt-cox-1984",
@@ -93,7 +93,7 @@
     "finding": "Demonstrație: dacă mediile sunt finite și procesele staționare, numărul mediu de unități din sistem (L) este egal cu rata de sosire (λ) înmulțită cu timpul mediu în sistem (W).",
     "caveats": "Teoremă; necesită sistem stabil (staționar).",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1287/opre.9.3.383"
+    "verification_url": "https://doi.org/10.1287/opre.9.3.383"
   },
   {
     "key": "little-2011",
@@ -109,7 +109,7 @@
     "finding": "Trece în revistă dezvoltările teoretice și practice ale legii L = λW, cu accent pe utilizarea ei în managementul operațiunilor și arhitectura calculatoarelor.",
     "caveats": "",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1287/opre.1110.0940"
+    "verification_url": "https://doi.org/10.1287/opre.1110.0940"
   },
   {
     "key": "haynes-etal-2009",
@@ -125,7 +125,7 @@
     "finding": "În opt spitale din opt țări, introducerea unui checklist chirurgical de 19 puncte a fost urmată de scăderea mortalității de la 1,5% la 0,8% și a complicațiilor de la 11,0% la 7,0% (3.733 de pacienți înainte, 3.955 după).",
     "caveats": "Comparație înainte/după, fără grup de control randomizat; posibile efecte de atenție.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1056/NEJMsa0810119"
+    "verification_url": "https://doi.org/10.1056/NEJMsa0810119"
   },
   {
     "key": "wasserman-2003",
@@ -141,7 +141,7 @@
     "finding": "Pe istoricul de succesiune al 202 firme de internet, finalizarea dezvoltării produsului și atragerea rundelor de finanțare cresc puternic probabilitatea înlocuirii fondatorului ca CEO („paradoxul succesului”).",
     "caveats": "Startup-uri de internet finanțate cu capital de risc; nu se aplică direct firmelor autofinanțate.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1287/orsc.14.2.149.14995"
+    "verification_url": "https://doi.org/10.1287/orsc.14.2.149.14995"
   },
   {
     "key": "schmidt-hunter-1998",
@@ -157,7 +157,7 @@
     "finding": "Pe 19 metode de selecție, combinațiile cu cea mai mare validitate pentru performanța în muncă: abilitate cognitivă generală + probă de lucru (0,63), + test de integritate (0,65), + interviu structurat (0,63).",
     "caveats": "Sackett et al. (2022) arată că estimările au fost supraestimate prin corecții excesive pentru restricția de variație; valorile absolute nu mai trebuie folosite ca atare.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1037/0033-2909.124.2.262"
+    "verification_url": "https://doi.org/10.1037/0033-2909.124.2.262"
   },
   {
     "key": "sackett-etal-2022",
@@ -173,7 +173,7 @@
     "finding": "Corecțiile pentru restricția de variație au supraestimat substanțial validitatea multor metode de selecție; estimările medii revizuite sunt mai mici cu 0,10–0,20; majoritatea metodelor bine clasate rămân bine clasate; interviul structurat devine metoda de pe primul loc.",
     "caveats": "Valorile individuale revizuite pe metodă nu au fost verificate și nu sunt citate.",
     "verified": true,
-    "verification_url": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.1037/apl0000994?fields=title,year,abstract"
+    "verification_url": "https://doi.org/10.1037/apl0000994"
   },
   {
     "key": "campion-palmer-campion-1997",
@@ -189,7 +189,7 @@
     "finding": "Identifică 15 componente ale structurii interviului (privind conținutul și evaluarea); aproape toate recenziile anterioare au concluzionat că structurarea îmbunătățește proprietățile psihometrice ale interviului.",
     "caveats": "Recenzie narativă.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1111/j.1744-6570.1997.tb00709.x"
+    "verification_url": "https://doi.org/10.1111/j.1744-6570.1997.tb00709.x"
   },
   {
     "key": "levashina-etal-2014",
@@ -205,7 +205,7 @@
     "finding": "Recenzie a 20 de ani de cercetare asupra interviului structurat (definiția structurii, reducerea biasului, impresia, personalitate, întrebări situaționale vs despre comportamentul trecut, scale de notare, întrebări suplimentare, reacții): se știu multe, dar rămân întrebări deschise.",
     "caveats": "Publicat online în 2013.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1111/peps.12052"
+    "verification_url": "https://doi.org/10.1111/peps.12052"
   },
   {
     "key": "startupgenome-2011",
@@ -237,7 +237,7 @@
     "finding": "Sinteză a 35 de ani de cercetare empirică asupra teoriei stabilirii obiectivelor: rezultate de bază, mecanisme, moderatori, validitate externă și limite.",
     "caveats": "Sinteză realizată de autorii teoriei.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1037/0003-066X.57.9.705"
+    "verification_url": "https://doi.org/10.1037/0003-066X.57.9.705"
   },
   {
     "key": "ordonez-etal-2009",
@@ -253,7 +253,7 @@
     "finding": "Sute de studii arată că obiectivele specifice și dificile cresc performanța, dar beneficiile au fost supraestimate, iar efectele secundare sistematice (atenție îngustă, preferințe de risc distorsionate, comportament neetic, învățare inhibată, cultură erodată, motivație intrinsecă redusă) au fost ignorate.",
     "caveats": "Eseu critic; Locke și Latham au contestat ulterior gravitatea acestor efecte.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.5465/amp.2009.37007999"
+    "verification_url": "https://doi.org/10.5465/amp.2009.37007999"
   },
   {
     "key": "grove-1983",

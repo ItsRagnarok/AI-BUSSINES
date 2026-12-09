@@ -20,17 +20,16 @@
     "authors": "Alexander Osterwalder, Yves Pigneur",
     "year": 2010,
     "title": "Business Model Generation: A Handbook for Visionaries, Game Changers, and Challengers",
-    "venue": "John Wiley & Sons",
+    "venue": "John Wiley & Sons, 2010 (ISBN 978-0-470-87641-1)",
     "kind": "practitioner",
     "evidence": "D",
     "status": "ok",
     "url": "https://www.strategyzer.com/library/business-model-generation",
     "doi": null,
     "finding": "Business Model Canvas descrie modelul în nouă blocuri: segmente de clienți, propunere de valoare, canale, relații cu clienții, fluxuri de venit, resurse-cheie, activități-cheie, parteneri-cheie, structura costurilor.",
-    "caveats": "Instrument descriptiv de practicieni; criticat pentru că nu ajută la formularea de ipoteze distinctive (Felin et al., 2020).",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Pagina Strategyzer consultată confirmă doar titlul cărții (co-creată de 470 de practicieni din 45 de țări); de verificat autorii, anul 2010, editura Wiley și lista celor nouă blocuri pe o sursă primară (pagina editorului sau copyright-ul cărții)."
+    "caveats": "Instrument descriptiv de practicieni, nu testat empiric; criticat pentru că nu ajută la formularea de ipoteze distinctive (Felin et al., 2020). Nouă blocuri grupate în patru zone: clienți, ofertă, infrastructură, viabilitate financiară.",
+    "verified": true,
+    "verification_url": "https://www.wiley-vch.de/en/areas-interest/finance-economics-law/business-model-generation-978-0-470-87641-1"
   },
   {
     "key": "felin-etal-2020",
@@ -60,10 +59,9 @@
     "url": "https://www.pearson.com/store/en-gb/p/the-business-model-navigator/P200000013312/9781292480701",
     "doi": null,
     "finding": "Cercetătorii St. Gallen au catalogat 55 de tipare recurente de model de business, folosite ca instrument central de generare de idei; inovarea de model se face în mare parte prin recombinarea și imitația creativă a tiparelor existente. Editorul afirmă că 55 de modele explică 90% dintre cele mai de succes afaceri.",
-    "caveats": "Afirmația de 90% e text de marketing al editorului, neverificat independent. Edițiile ulterioare (2020, 2025) au autori și număr de tipare actualizate.",
-    "verified": false,
-    "verification_url": null,
-    "needs_verification": "Autorii și conținutul (55 de tipare, secțiunea despre recombinare, afirmația editorului de 90%) au fost văzute doar în fragmente din rezultate de căutare (Pearson, TUM, documentul de lucru St. Gallen); de verificat anul primei ediții în engleză (2014) și editura pe pagina editorului."
+    "caveats": "Afirmația „55 de modele explică 90% dintre cele mai de succes afaceri” e textul editorului, neverificat independent. Ediția germană a apărut în 2013 (Hanser), cea engleză în 2014; edițiile ulterioare (2020, 2025) extind lista peste 55 și o trec pe Michaela Csik și ca „Choudury”.",
+    "verified": true,
+    "verification_url": "https://www.pearson.com/store/en-gb/p/the-business-model-navigator/P200000013312/9781292480701"
   },
   {
     "key": "denrell-2003",

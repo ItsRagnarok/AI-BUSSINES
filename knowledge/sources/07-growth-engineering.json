@@ -13,7 +13,7 @@
     "finding": "Obiectivele specifice și dificile cresc performanța, dar au efecte secundare sistematice: atenție îngustă care neglijează zonele nemăsurate, preferințe de risc distorsionate, comportament neetic, învățare inhibată, cultură erodată, motivație intrinsecă redusă.",
     "caveats": "Eseu critic care sintetizează studii; Locke și Latham au contestat ulterior gravitatea acestor efecte.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.5465/amp.2009.37007999"
+    "verification_url": "https://doi.org/10.5465/amp.2009.37007999"
   },
   {
     "key": "harris-tayler-2019",
@@ -93,7 +93,7 @@
     "finding": "Pe ~10.000 de clienți ai unei bănci germane urmăriți aproape trei ani, clienții recomandați au avut marjă inițial mai mare (diferență care se erodează), retenție mai mare (diferență persistentă) și o valoare cu cel puțin 16% mai mare decât clienții similari nerecomandați; efectul variază pe segmente.",
     "caveats": "O singură bancă, B2C; date observaționale, cu control pentru demografie și momentul achiziției.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1509/jm.75.1.46"
+    "verification_url": "https://doi.org/10.1509/jm.75.1.46"
   },
   {
     "key": "firstround-2024-pmf",
@@ -189,7 +189,7 @@
     "finding": "Monitorizarea continuă a valorilor p clasice face inferența nesigură; valorile p și intervalele „mereu valide” (inferență secvențială) permit oprirea în orice moment cu controlul erorii de tip I și au fost implementate la Optimizely.",
     "caveats": "Metodă dezvoltată pentru o platformă comercială; necesită software care o implementează.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1145/3097983.3097992"
+    "verification_url": "https://doi.org/10.1145/3097983.3097992"
   },
   {
     "key": "berman-etal-2018",
@@ -237,7 +237,7 @@
     "finding": "Metoda CUPED folosește date din perioada de dinaintea experimentului pentru a reduce varianța metricii; la Bing varianța a scăzut cu ~50%, echivalentul aceleiași puteri cu jumătate din utilizatori sau din durată.",
     "caveats": "Necesită date istorice per utilizator; câștigul depinde de corelația dintre metrica dinainte și cea din test.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1145/2433396.2433413"
+    "verification_url": "https://doi.org/10.1145/2433396.2433413"
   },
   {
     "key": "skok-2009",
@@ -269,6 +269,6 @@
     "finding": "Experiment de teren cu 1,4 milioane de prieteni ai 9.687 de utilizatori Facebook: mesajele virale pasive (broadcast) au crescut influența între utilizatori cu 246%, adăugarea mesajelor personalizate active doar cu încă 98%; mesajele personalizate sunt mai eficiente per mesaj, dar trimise mai rar.",
     "caveats": "Aplicație de consum într-o rețea socială; transferul la B2B de nișă e incert.",
     "verified": true,
-    "verification_url": "https://api.openalex.org/works/doi:10.1287/mnsc.1110.1421"
+    "verification_url": "https://doi.org/10.1287/mnsc.1110.1421"
   }
 ]
