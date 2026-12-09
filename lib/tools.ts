@@ -285,6 +285,7 @@ export const TOOL_LABELS: Record<string, string> = {
   salveaza_in_memorie: "Salvez în memorie",
   cauta_in_biblioteca: "Caut în bibliotecă",
   web_search: "Caut pe internet",
+  web_fetch: "Citesc linkul",
 };
 
 export function clientTools(): Anthropic.Beta.BetaTool[] {
@@ -297,6 +298,16 @@ export const WEB_SEARCH_TOOL: Anthropic.Beta.BetaWebSearchTool20260318 = {
   max_uses: 8,
   // Fără user_location: API-ul respinge country "RO" (400 „Country code RO is not
   // supported”), ceea ce făcea ca orice cerere cu web să eșueze.
+};
+
+// Citește linkurile date de utilizator (pagini de vânzare, concurenți, articole).
+// API-ul permite doar adrese care apar deja în conversație; plafonul de conținut
+// ține costul sub control la paginile foarte lungi.
+export const WEB_FETCH_TOOL: Anthropic.Beta.BetaWebFetchTool20260318 = {
+  type: "web_fetch_20260318",
+  name: "web_fetch",
+  max_uses: 5,
+  max_content_tokens: 40000,
 };
 
 // Rulează o unealtă client-side. Inputul vine de la model: îl validăm întâi.

@@ -48,13 +48,14 @@ const EXAMPLES = [
   { text: "Cum îmi împachetez serviciile (SEO, mentenanță, magazine online, CRM-uri) în pachete lunare cu preț fix?" },
   { text: "Cum găsesc clienți noi pentru mentenanță și SEO? Vreau un plan pentru următoarele 60 de zile." },
   { text: "Cât să cer pentru construirea unui magazin online și cum îi justific prețul clientului?" },
-  { text: "Un client îmi spune „e prea scump”. Cum negociez fără să las din preț?" },
+  { text: "Scrie-mi 3 scripturi de Reels de 30–45 de secunde care să-mi aducă clienți pentru mentenanță de site-uri." },
 ];
 
 // Butoane rapide după un răspuns: continuă pe același subiect.
 const FOLLOW_UPS = [
   { label: "Plan detaliat", prompt: "Transformă recomandarea de mai sus într-un plan detaliat pe săptămâni, cu sarcini, responsabil, cifre țintă și cum măsor progresul." },
   { label: "Script apel", prompt: "Scrie-mi scriptul de apel la rece pentru asta: deschidere, întrebări de calificare, răspunsuri la 3 obiecții probabile și închiderea cu următorul pas." },
+  { label: "Scripturi video", prompt: "Fă din asta 3 scripturi video scurte (Reels/TikTok, 30–45 s), cu unghiuri diferite, pe vocea mea: hook spus și text pe ecran, corp pe secunde, un singur CTA și ce hook-uri să testez." },
   { label: "Email template", prompt: "Scrie o secvență de 3 emailuri (cold + 2 follow-up) pentru asta, scurte, personalizabile, cu subiecte și CTA clar." },
   { label: "Analiză concurență", prompt: "Fă o analiză de concurență pentru asta: cine sunt jucătorii relevanți, prețuri, poziționare, slăbiciuni și unghiul meu diferențiator. Caută pe web prețurile și ofertele actuale." },
   { label: "Verifică cifrele", prompt: "Verifică cifrele din planul de mai sus cu calculatoarele: unit economics, break-even și funnel-ul invers. Arată-mi ipotezele și scenariile pesimist/realist/optimist." },

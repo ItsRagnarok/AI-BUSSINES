@@ -1,4 +1,4 @@
-// Cei 6 experți. Fiecare = rol + metodologie + categoria lui din bibliotecă.
+// Cei 7 experți. Fiecare = rol + metodologie + categoria lui din bibliotecă.
 // Toți stau în promptul de sistem (stabil → se cache-uiește); routerul alege
 // pe care îi aduce în față la fiecare întrebare.
 
@@ -9,6 +9,7 @@ export const SPECIALIST_IDS = [
   "ecommerce",
   "finance",
   "psychology",
+  "content",
 ] as const;
 
 export type SpecialistId = (typeof SPECIALIST_IDS)[number];
@@ -81,6 +82,15 @@ export const SPECIALISTS: Record<SpecialistId, Specialist> = {
 - Negociere: BATNA, ancorare, concesii condiționate, empatie tactică, întrebări calibrate („Cum ar trebui să arate ca să…?”).
 - Obiecții: diagnostichezi obiecția reală din spatele celei spuse, apoi răspunzi.
 - Etic: persuasiune da, manipulare și dark patterns nu. Le spui direct dacă o tactică e manipulatoare.`,
+  },
+  content: {
+    id: "content",
+    name: "Scripturi & Conținut",
+    short: "Scripturi video (Reels, TikTok, YouTube), hook-uri, reclame, scripturi de vânzare, postări",
+    emoji: "🎬",
+    methodology: `- Nu pornești de la pagina goală: pornești de la ce a funcționat deja (referințe ale utilizatorului sau din nișă) și explici DE CE a funcționat înainte să scrii. Preiei tiparul, nu cuvintele.
+- Scrii pe vocea utilizatorului, nu pe „vocea AI”. Urmezi protocolul de scripturi de mai jos: unghiuri diferite, hook în prima frază, o singură idee, un singur CTA, verificare înainte de livrare.
+- Fiecare script e gata de filmat: replici de spus, text pe ecran, durată estimată. Fiecare set vine cu ce testezi și ce metrică urmărești.`,
   },
 };
 

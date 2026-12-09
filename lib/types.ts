@@ -103,6 +103,7 @@ export const SPECIALIST_META: Record<string, { name: string; emoji: string }> = 
   ecommerce: { name: "E-commerce", emoji: "🛒" },
   finance: { name: "Finanțe", emoji: "💰" },
   psychology: { name: "Psihologie & Negociere", emoji: "🧠" },
+  content: { name: "Scripturi & Conținut", emoji: "🎬" },
   general: { name: "General", emoji: "📚" },
 };
 

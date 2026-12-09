@@ -6,7 +6,7 @@ import { routeMessage } from "@/lib/router";
 import { SPECIALISTS, isSpecialistId, type SpecialistId } from "@/lib/specialists";
 import { db } from "@/lib/supabase";
 import { businessDirective, getBusiness, listBusinesses } from "@/lib/businesses";
-import { TOOL_LABELS, WEB_SEARCH_TOOL, clientTools, runTool } from "@/lib/tools";
+import { TOOL_LABELS, WEB_FETCH_TOOL, WEB_SEARCH_TOOL, clientTools, runTool } from "@/lib/tools";
 import { shortCitation } from "@/lib/sources";
 import { UsageTracker } from "@/lib/usage";
 import { ChatProgress } from "@/lib/chat-progress";
@@ -22,6 +22,7 @@ const MAX_ITERATIONS = 10;
 const HISTORY_LIMIT = 20;
 const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 // „caută pe web / internet”, „verifică online” etc.: utilizatorul cere explicit căutarea.
+const HAS_LINK = /https?:\/\/\S+|\bwww\.\S+/i;
 const ASKS_FOR_WEB = /(^|[^a-zăâîșț])(caut[aă]|cauti|verific[aă]|vezi)[^.?!\n]{0,30}\b(web|internet|online|google)\b/i;
 
 type BetaMessageParam = Anthropic.Beta.BetaMessageParam;
@@ -293,7 +294,14 @@ async function handleChat({ message, body, conversationId, isNew, business, scop
     content: `${formatMemory([...memoryMap.values()], businessNames)}\n\n${formatLibrary(chunks)}\n\n<instructiuni_runda>\n${directive}\n</instructiuni_runda>\n\n<intrebare>\n${message}\n</intrebare>`,
   });
 
-  const tools: Anthropic.Beta.BetaToolUnion[] = [...clientTools(), ...(useWeb ? [WEB_SEARCH_TOOL] : [])];
+  // Citirea linkurilor: când există un link în conversație sau căutarea web e pornită.
+  const hasLink = HAS_LINK.test(message) || history.some((m) => m.role === "user" && HAS_LINK.test(m.content));
+  const useFetch = body.research !== "off" && (hasLink || useWeb);
+  const tools: Anthropic.Beta.BetaToolUnion[] = [
+    ...clientTools(),
+    ...(useWeb ? [WEB_SEARCH_TOOL] : []),
+    ...(useFetch ? [WEB_FETCH_TOOL] : []),
+  ];
 
   // 4. Bucla agentică: Claude răspunde, apelează unelte, continuă.
   emit({ type: "status", message: specialists.length > 1 || board ? "Board-ul analizează…" : `${SPECIALISTS[specialists[0]].name} lucrează…` });
@@ -351,6 +359,14 @@ async function handleChat({ message, body, conversationId, isNew, business, scop
     });
 
     for (const block of final.content) {
+      if (block.type === "web_fetch_tool_result") {
+        if (block.content.type === "web_fetch_result") {
+          const title = block.content.content.title ?? block.content.url;
+          webSources.set(block.content.url, { url: block.content.url, title });
+        } else {
+          console.warn("web_fetch error:", block.content.error_code);
+        }
+      }
       if (block.type === "web_search_tool_result") {
         if (Array.isArray(block.content)) {
           for (const r of block.content) {

@@ -25,6 +25,7 @@ const CATEGORIES = [
   "ecommerce",
   "finance",
   "psychology",
+  "content",
 ];
 
 async function extractText(file: File): Promise<string> {

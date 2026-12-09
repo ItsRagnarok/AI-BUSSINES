@@ -24,7 +24,7 @@ const ROUTER_SYSTEM = `Ești routerul unui board de consultanți de business. Pe
 Experți disponibili:
 ${SPECIALIST_IDS.map((id) => `- ${id}: ${SPECIALISTS[id].short}`).join("\n")}
 
-Reguli: alege 1 expert pentru întrebări înguste, 2–3 pentru strategii care ating mai multe domenii. Dacă e vorba de bani, prețuri sau rentabilitate, include finance. Interogările de căutare trebuie să acopere conceptele de care e nevoie pentru un răspuns de calitate (ex: „calcul LTV CAC SaaS”, „cadență cold email B2B”).`;
+Reguli: alege 1 expert pentru întrebări înguste, 2–3 pentru strategii care ating mai multe domenii. Dacă e vorba de bani, prețuri sau rentabilitate, include finance. Dacă se cere un script, un hook, o reclamă, o postare, un text de vânzare sau analiza unui conținut care a mers, content conduce (primul); adaugă sales pentru scripturi de vânzare și psychology pentru obiecții. Interogările de căutare trebuie să acopere conceptele de care e nevoie pentru un răspuns de calitate (ex: „calcul LTV CAC SaaS”, „cadență cold email B2B”).`;
 
 export function fallbackRoute(message: string): Route {
   return {

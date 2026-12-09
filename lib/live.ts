@@ -41,8 +41,8 @@ export function applyLive(live: Live, e: ChatEvent): Live {
     case "sources":
       return { ...live, phase: "raspuns", library: e.sources.length, memories: e.memories };
     case "tool":
-      // Căutările web rulează pe server: sunt gata când apar.
-      return { ...live, status: `${e.label}…`, tools: [...live.tools, { name: e.name, label: e.label, done: e.name === "web_search" }] };
+      // Căutările și citirea linkurilor rulează pe server: sunt gata când apar.
+      return { ...live, status: `${e.label}…`, tools: [...live.tools, { name: e.name, label: e.label, done: e.name === "web_search" || e.name === "web_fetch" }] };
     case "tool_result": {
       const tools = [...live.tools];
       const i = tools.findIndex((t) => t.name === e.name && !t.done);
