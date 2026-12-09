@@ -6,7 +6,7 @@ tags: [playbook, primii-clienti, founder-led-sales, icp, outreach, pilot, referr
 
 # Playbook: primii 20 de clienți B2B plătitori
 
-Procedură pas cu pas, în 7 faze, pentru a obține primii 20 de clienți plătitori pentru un SaaS sau un serviciu B2B nou, în aproximativ 16–20 de săptămâni. Fiecare fază are obiectiv, durată, livrabile și cifre de calculat. Exemplul de lucru folosește un SaaS de management al lucrărilor de teren la **599 lei/lună** (tip ElectroField). Toate ratele de conversie sunt **orientative**; înlocuiește-le cu ale tale după primele 2–3 săptămâni de date reale.
+Procedură pas cu pas, în 7 faze, pentru a obține primii 20 de clienți plătitori pentru un SaaS sau un serviciu B2B nou, în aproximativ 16–20 de săptămâni. Fiecare fază are obiectiv, durată, livrabile și cifre de calculat. Exemplul de lucru folosește un SaaS de management al lucrărilor de teren la **599 lei/lună** (exemplu fictiv „FieldPro”). Toate ratele de conversie sunt **orientative**; înlocuiește-le cu ale tale după primele 2–3 săptămâni de date reale.
 
 ## Principii înainte de a începe
 

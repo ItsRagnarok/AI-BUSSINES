@@ -39,11 +39,12 @@ interface ConversationItem {
   business_id: string | null;
 }
 
+// Întrebări de pornire. Nu conțin cifre inventate: modelul le-ar putea lua drept date reale.
 const EXAMPLES = [
-  { icon: "🎯", text: "Vreau să vând un SaaS la 599 lei/lună către firme de electricieni. Cum obțin primii 20 de clienți?" },
-  { icon: "💰", text: "Am un magazin online cu AOV 180 lei și marjă 35%. Ce ROAS îmi trebuie ca să fiu pe profit?" },
+  { icon: "🧰", text: "Cum îmi împachetez serviciile (SEO, mentenanță, magazine online, CRM-uri) în pachete lunare cu preț fix?" },
+  { icon: "🎯", text: "Cum găsesc clienți noi pentru mentenanță și SEO? Vreau un plan pentru următoarele 60 de zile." },
+  { icon: "💰", text: "Cât să cer pentru construirea unui magazin online și cum îi justific prețul clientului?" },
   { icon: "🧠", text: "Un client îmi spune „e prea scump”. Cum negociez fără să las din preț?" },
-  { icon: "♟️", text: "Evaluează-mi ideea: abonament lunar de mentenanță pentru instalații electrice la firme." },
 ];
 
 // Butoane rapide după un răspuns: continuă pe același subiect.
@@ -317,8 +318,8 @@ function ChatPage() {
 
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant");
   const empty = messages.length === 0;
-  const convBusinessName = convBusiness ? businesses.find((b) => b.id === convBusiness)?.name : undefined;
-  const heroBusiness = conversationId ? (convBusinessName ?? null) : (business?.name ?? null);
+  const label = (b?: { name: string; kind: string } | null) => (b ? `${b.name}${b.kind === "client" ? " (client)" : ""}` : null);
+  const heroBusiness = conversationId ? label(businesses.find((b) => b.id === convBusiness)) : label(business);
 
   return (
     <Shell sidebar={sidebar} aside={<OverviewPanel overview={overview} onResolve={resolveItem} onAsk={send} live={lastAssistant?.live} />}>

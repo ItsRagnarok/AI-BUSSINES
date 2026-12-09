@@ -34,7 +34,7 @@ Dacă nu poți răspunde concret la 1, 2 și 4, nu trece mai departe: fă mai î
 
 **Formula:** `Piață = Nr. clienți potențiali × ARPU anual`
 
-**Exemplu – SaaS pentru electricieni (tip ElectroField, 599 lei/lună):**
+**Exemplu – SaaS pentru electricieni (exemplu fictiv „FieldPro”, 599 lei/lună):**
 - Firme active în CAEN-uri de instalații electrice în România: să presupunem ~25.000 (verifică în date ONRC/INS sau baze de tip ListaFirme/Termene).
 - Filtru: firme cu 2–50 de angajați care fac lucrări documentate: ~8.000 → SAM de bază.
 - ARPU anual: 599 × 12 = 7.188 lei.

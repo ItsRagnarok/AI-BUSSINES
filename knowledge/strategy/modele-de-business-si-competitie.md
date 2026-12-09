@@ -129,7 +129,7 @@ Poziționarea este locul pe care îl ocupi în mintea clientului. Formula de luc
 
 > Pentru **[segment]** care **[problemă/nevoie]**, **[produsul]** este **[categoria]** care **[beneficiul principal]**. Spre deosebire de **[alternativa principală]**, noi **[diferențiatorul cheie]**.
 
-Exemplu: „Pentru firmele de instalații electrice cu 3–30 de oameni care pierd ore cu documentația lucrărilor, ElectroField este aplicația de teren care generează automat dosarele tehnice. Spre deosebire de Excel și de ERP-urile generice, e făcută pe normele românești și o înveți într-o zi.”
+Exemplu: „Pentru firmele de instalații electrice cu 3–30 de oameni care pierd ore cu documentația lucrărilor, FieldPro (exemplu fictiv) este aplicația de teren care generează automat dosarele tehnice. Spre deosebire de Excel și de ERP-urile generice, e făcută pe normele românești și o înveți într-o zi.”
 
 ### Strategii de poziționare
 - **Specializare pe nișă:** cel mai bun pentru un segment îngust. Cea mai eficientă strategie pentru firme mici.

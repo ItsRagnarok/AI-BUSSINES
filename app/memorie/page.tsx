@@ -19,8 +19,8 @@ interface Memory {
 }
 
 const HINTS: Record<string, string> = {
-  profil: "Ex: „ElectroField — SaaS pentru electricieni, 599 lei/lună, 3 clienți, fondator singur, buget marketing 2.000 lei/lună”",
-  obiectiv: "Ex: „20 de clienți plătitori până la 31 martie”",
+  profil: "Ce e proiectul sau clientul, ce faci tu acolo, cifrele reale pe care le știi (clienți, venituri, prețuri).",
+  obiectiv: "Ex: „3 clienți noi de mentenanță până la 31 martie”",
   decizie: "Ex: „Renunț la Facebook Ads, mă concentrez pe LinkedIn outreach — CAC prea mare (900 lei)”",
   experiment: "Ex: „Cold email 200 firme, 4% reply, 3 demo-uri, 1 client”",
   lectie: "Ex: „Din interviul X: învață marketing — poți angaja pe cineva pentru cifre, dar nu pentru distribuție”",

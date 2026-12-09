@@ -22,7 +22,7 @@ ICP (Ideal Customer Profile) descrie **compania** care obține cel mai mult valo
 6. **Problema dureroasă** – ce pierd azi (timp, bani, clienți, amenzi) fără soluția ta.
 7. **Decident și utilizator** – cine semnează (administrator, director tehnic) și cine folosește zilnic (șef de echipă, dispecer).
 
-### Exemplu ICP pentru un SaaS de management lucrări de teren (tip ElectroField, 599 lei/lună)
+### Exemplu ICP pentru un SaaS de management lucrări de teren (exemplu fictiv „FieldPro”, 599 lei/lună)
 
 - Firme de instalații electrice și mentenanță, CAEN 4321/3314/4329, 8–60 angajați.
 - Cifră de afaceri 2–25 mil. lei, profit pozitiv în ultimul bilanț.
@@ -93,7 +93,7 @@ Datele de contact profesionale (ex. nume@firma.ro) pot fi folosite pentru prospe
 >
 > Vă interesează să vă arăt în 15 minute cum arată la ei?
 >
-> Andrei, ElectroField
+> Andrei, FieldPro
 
 ### Șablon 2 – problemă directă
 
@@ -117,7 +117,7 @@ Datele de contact profesionale (ex. nume@firma.ro) pot fi folosite pentru prospe
 
 ### Script de deschidere (primele 30 de secunde)
 
-> „Bună ziua, domnul Popescu? Sunt Andrei de la ElectroField. Vă sun complet la rece, vă rog să-mi dați 30 de secunde să vă spun de ce sun, și apoi decideți dacă are sens să continuăm. E în regulă?"
+> „Bună ziua, domnul Popescu? Sunt Andrei de la FieldPro. Vă sun complet la rece, vă rog să-mi dați 30 de secunde să vă spun de ce sun, și apoi decideți dacă are sens să continuăm. E în regulă?"
 
 Apoi:
 

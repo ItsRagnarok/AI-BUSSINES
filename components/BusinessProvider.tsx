@@ -10,7 +10,7 @@ interface BusinessState {
   businesses: Business[];
   current: Business | null;
   select: (id: string | null) => void;
-  add: (name: string, url: string) => Promise<string | null>;
+  add: (name: string, url: string, kind: Business["kind"]) => Promise<string | null>;
 }
 
 const Ctx = createContext<BusinessState>({ businesses: [], current: null, select: () => {}, add: async () => null });
@@ -37,8 +37,8 @@ export function BusinessProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const add = useCallback(
-    async (name: string, url: string) => {
-      const res = await fetch("/api/businesses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, url }) });
+    async (name: string, url: string, kind: Business["kind"]) => {
+      const res = await fetch("/api/businesses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, url, kind }) });
       const json = await res.json();
       if (!res.ok) return json.error ?? "Eroare";
       await load();
@@ -59,31 +59,36 @@ export function useBusiness() {
 
 export function BusinessSwitcher() {
   const { businesses, current, select, add } = useBusiness();
+  const own = businesses.filter((b) => b.kind !== "client");
+  const clients = businesses.filter((b) => b.kind === "client");
+  const option = (b: Business) => (
+    <option key={b.id} value={b.id}>
+      {b.name}
+      {b.url ? ` · ${b.url}` : ""}
+    </option>
+  );
   async function onChange(value: string) {
     if (value !== "__new") return select(value || null);
-    const name = window.prompt("Numele afacerii:")?.trim();
+    const name = window.prompt("Numele clientului sau al proiectului:")?.trim();
     if (!name) return;
     const url = window.prompt("Site-ul (opțional):")?.trim() ?? "";
-    const err = await add(name, url);
+    const own = window.confirm(`„${name}” e proiectul tău?\n\nOK = proiect propriu · Cancel = client (lucrezi pentru el)`);
+    const err = await add(name, url, own ? "proprie" : "client");
     if (err) window.alert(err);
   }
   return (
     <label className="block">
-      <span className="mb-1 block px-1 text-[11px] uppercase tracking-wider text-muted">Afacerea</span>
+      <span className="mb-1 block px-1 text-[11px] uppercase tracking-wider text-muted">Lucrăm pe</span>
       <select
         value={current?.id ?? ""}
         onChange={(e) => onChange(e.target.value)}
         className="fx w-full rounded-xl border border-line bg-panel-2 px-3 py-2 text-sm text-white outline-none focus:border-accent/60"
-        title="Conversațiile, memoria și acțiunile se separă pe afacere. Ce e despre tine în general apare peste tot."
+        title="Conversațiile, memoria și acțiunile se separă pe proiect sau client. Ce e despre tine în general apare peste tot."
       >
-        <option value="">🌐 Toate afacerile</option>
-        {businesses.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.name}
-            {b.url ? ` · ${b.url}` : ""}
-          </option>
-        ))}
-        <option value="__new">+ Adaugă o afacere…</option>
+        <option value="">🌐 Tot (general)</option>
+        {own.length > 0 && <optgroup label="Proiectele mele">{own.map(option)}</optgroup>}
+        {clients.length > 0 && <optgroup label="Clienți">{clients.map(option)}</optgroup>}
+        <option value="__new">+ Adaugă client sau proiect…</option>
       </select>
     </label>
   );

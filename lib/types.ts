@@ -18,6 +18,7 @@ export interface Business {
   name: string;
   url: string | null;
   role: string | null;
+  kind: "proprie" | "client";
 }
 
 export interface CitationRef {

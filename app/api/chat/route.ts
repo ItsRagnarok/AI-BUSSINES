@@ -5,7 +5,7 @@ import { formatLibrary, formatMemory, loadCoreMemory, searchLibrary, searchMemor
 import { routeMessage } from "@/lib/router";
 import { SPECIALISTS, isSpecialistId, type SpecialistId } from "@/lib/specialists";
 import { db } from "@/lib/supabase";
-import { describeBusiness, getBusiness, listBusinesses } from "@/lib/businesses";
+import { businessDirective, getBusiness, listBusinesses } from "@/lib/businesses";
 import { TOOL_LABELS, WEB_SEARCH_TOOL, clientTools, runTool } from "@/lib/tools";
 import { shortCitation } from "@/lib/sources";
 import { UsageTracker } from "@/lib/usage";
@@ -141,7 +141,7 @@ async function handleChat({ message, body, conversationId, isNew, business, hist
     searchMemories(route.search_queries, 6, businessId),
     listBusinesses(),
   ]);
-  const businessNames = new Map(businesses.map((b) => [b.id, b.name]));
+  const businessNames = new Map(businesses.map((b) => [b.id, b.kind === "client" ? `client: ${b.name}` : `proiect propriu: ${b.name}`]));
   const memoryMap = new Map<string, MemoryItem>();
   for (const m of [...coreMemory, ...relatedMemory]) memoryMap.set(m.id, m);
 
@@ -172,9 +172,7 @@ async function handleChat({ message, body, conversationId, isNew, business, hist
   const lead = specialists.map((id) => `${SPECIALISTS[id].name} (${id})`).join(", ");
   const directive = [
     `Experți implicați: ${lead}. Primul conduce răspunsul.`,
-    business
-      ? `Afacerea conversației: ${describeBusiness(business)}. Răspunsul e despre această afacere; memoriile marcate cu altă afacere nu apar aici. Ce salvezi în memorie aparține acestei afaceri, în afară de ce e despre utilizator în general.`
-      : "",
+    business ? businessDirective(business) : "",
     board ? BOARD_MEETING_INSTRUCTION : "",
     webForced
       ? "Utilizatorul a cerut căutare web pentru această întrebare: caută pe web ÎNAINTE de a răspunde (concurenți, prețuri, cifre de piață, date recente) și citează linkurile. Biblioteca și memoria nu înlocuiesc căutarea. Dacă o căutare eșuează, spune exact ce eroare a apărut; nu inventa o limită."

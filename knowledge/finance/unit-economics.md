@@ -82,7 +82,7 @@ Nu înmulți cu 12. Retenția anuală = (1 – churn lunar)^12.
 
 ## Exemplu complet: SaaS la 599 lei/lună
 
-**Ipoteze** (pentru un SaaS B2B vertical, de exemplu ElectroField):
+**Ipoteze** (pentru un SaaS B2B vertical, de exemplu „FieldPro”, o firmă fictivă):
 - Preț: 599 lei/lună fără TVA, un singur plan pentru simplitate.
 - Cost direct lunar per client: hosting și infrastructură 30 lei, licențe/API-uri terțe 18 lei, suport și onboarding amortizat 50 lei, procesare plăți ~12 lei → **110 lei**.
 - Churn lunar: 3%.

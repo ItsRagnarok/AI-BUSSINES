@@ -167,7 +167,7 @@ export function formatMemory(items: MemoryItem[], businessNames: Map<string, str
     const today = new Date().toISOString().slice(0, 10);
     const overdue = m.due_date && m.due_date < today && m.status === "deschis" ? " [TERMEN DEPĂȘIT]" : "";
     const due = m.due_date ? ` (termen: ${m.due_date})${overdue}` : "";
-    const biz = m.business_id ? ` [afacere: ${escapeXml(businessNames.get(m.business_id) ?? "?")}]` : "";
+    const biz = m.business_id ? ` [${escapeXml(businessNames.get(m.business_id) ?? "afacere necunoscută")}]` : "";
     return `- [${m.kind}]${biz}${status}${due} ${escapeXml(m.title)} (${m.created_at.slice(0, 10)}): ${escapeXml(m.content)}`;
   });
   return `<memorie>\n${lines.join("\n")}\n</memorie>`;
