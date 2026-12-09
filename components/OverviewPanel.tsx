@@ -73,7 +73,7 @@ export function OverviewPanel({
         </div>
         <div className="grid grid-cols-3 gap-2">
           {KB_TILES.map((k) => (
-            <Link key={k} href="/biblioteca" className="rounded-xl border border-line bg-panel-2/60 px-1 py-2.5 text-center hover:border-accent/60">
+            <Link key={k} href="/biblioteca" data-tilt="9" className="fx block rounded-xl border border-line bg-panel-2/60 px-1 py-2.5 text-center hover:border-accent/60">
               <div className="text-xl">{SPECIALIST_META[k].emoji}</div>
               <div className="mt-1 truncate text-[11px] text-[#cfd0ee]">{SPECIALIST_META[k].name.split(" ")[0]}</div>
               <div className="text-[10px] text-muted">{overview?.categories[k] ?? 0} doc.</div>
@@ -109,7 +109,7 @@ export function OverviewPanel({
 
 function Stat({ value, label, icon, highlight }: { value?: number; label: string; icon: string; highlight?: boolean }) {
   return (
-    <div className={`rounded-xl border p-2.5 ${highlight ? "border-amber-400/40 bg-amber-400/10" : "border-line bg-panel-2/60"}`}>
+    <div data-tilt="9" className={`fx rounded-xl border p-2.5 ${highlight ? "border-amber-400/40 bg-amber-400/10" : "border-line bg-panel-2/60"}`}>
       <div className="text-base">{icon}</div>
       <div className="mt-1 text-xl font-semibold">{value ?? "–"}</div>
       <div className="text-[11px] text-muted">{label}</div>

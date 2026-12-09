@@ -22,7 +22,7 @@ export function Nav() {
           <Link
             key={href}
             href={href}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+            className={`fx flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
               active ? "border border-accent/50 bg-accent/20 text-white shadow-[0_0_24px_-8px_rgba(111,92,255,0.8)]" : "border border-transparent text-muted hover:bg-panel-2 hover:text-white"
             }`}
           >

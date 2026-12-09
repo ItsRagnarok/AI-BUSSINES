@@ -29,9 +29,13 @@ export function Mountains({ className = "" }: { className?: string }) {
           <stop offset="1" stopColor="#090a1c" />
         </linearGradient>
       </defs>
+      <g className="parallax" style={{ transform: "translate(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -5px))" }}>
       <path d="M0 210 L120 150 L200 180 L330 90 L420 150 L520 110 L640 170 L760 60 L860 140 L960 100 L1080 160 L1200 120 L1200 300 L0 300 Z" fill="url(#mt-far)" />
       <path d="M760 60 L790 95 L775 92 L760 104 L748 90 Z M330 90 L352 118 L338 114 L325 124 L315 110 Z" fill="#cfc8ff" opacity="0.35" />
+      </g>
+      <g className="parallax" style={{ transform: "translate(calc(var(--px, 0) * -30px), calc(var(--py, 0) * -9px)) scale(1.04)", transformOrigin: "50% 100%" }}>
       <path d="M0 260 L160 200 L260 235 L400 170 L520 230 L650 185 L780 240 L900 190 L1040 235 L1200 200 L1200 300 L0 300 Z" fill="url(#mt-near)" />
+      </g>
     </svg>
   );
 }

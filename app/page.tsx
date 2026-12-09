@@ -289,7 +289,7 @@ function ChatPage() {
             <select
               value={research}
               onChange={(e) => setResearch(e.target.value as ResearchMode)}
-              className="rounded-full border border-line bg-panel px-3 py-1 text-muted"
+              className="fx rounded-full border border-line bg-panel px-3 py-1 text-muted"
               title="Căutare pe internet"
             >
               <option value="auto">🌐 Web: automat</option>
@@ -302,7 +302,7 @@ function ChatPage() {
               e.preventDefault();
               send(input);
             }}
-            className="flex items-end gap-2 rounded-3xl border border-line bg-panel/90 p-2 pl-5 shadow-[0_10px_40px_-20px_rgba(111,92,255,0.6)] focus-within:border-accent/60"
+            className="fx flex items-end gap-2 rounded-3xl border border-line bg-panel/90 p-2 pl-5 shadow-[0_10px_40px_-20px_rgba(111,92,255,0.6)] focus-within:border-accent/60"
           >
             <textarea
               value={input}
@@ -323,7 +323,7 @@ function ChatPage() {
                 Stop
               </button>
             ) : (
-              <button type="submit" disabled={!input.trim()} className="btn-primary grid h-11 w-11 shrink-0 place-items-center rounded-full" aria-label="Trimite">
+              <button type="submit" data-magnet disabled={!input.trim()} className="btn-primary grid h-11 w-11 shrink-0 place-items-center rounded-full" aria-label="Trimite">
                 <IconSend />
               </button>
             )}
@@ -339,7 +339,7 @@ function Hero({ big, model }: { big: boolean; model?: string }) {
   const first = userName.split(/[\s-]+/)[0];
   return (
     <div className={`hero-bg relative overflow-hidden ${big ? "mb-2" : "mb-4"}`}>
-      <Mountains className="pointer-events-none absolute inset-x-0 bottom-0 h-[70%] w-full opacity-90" />
+      <Mountains className="pointer-events-none absolute -left-12 bottom-0 h-[70%] w-[calc(100%+6rem)] max-w-none opacity-90" />
       <div className={`relative mx-auto max-w-3xl px-4 ${big ? "pb-16 pt-6" : "pb-4 pt-3"}`}>
         <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel/70 px-3 py-1 text-xs">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
@@ -348,7 +348,9 @@ function Hero({ big, model }: { big: boolean; model?: string }) {
         {big && (
           <div className="mt-8 flex items-center gap-5">
             <div className="hidden sm:block">
-              <Logo size={72} />
+              <div className="parallax" style={{ transform: "translate(calc(var(--px, 0) * 10px), calc(var(--py, 0) * 6px))" }}>
+                <Logo size={72} />
+              </div>
             </div>
             <div>
               <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{first ? `Salut, ${first}!` : "Salut!"}</h1>
@@ -367,7 +369,7 @@ function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; labe
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full border px-3 py-1 transition ${on ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted hover:text-white"}`}
+      className={`fx rounded-full border px-3 py-1 transition ${on ? "border-accent/60 bg-accent/20 text-white" : "border-line text-muted hover:text-white"}`}
     >
       {label}
     </button>
@@ -383,7 +385,7 @@ function Examples({ onPick }: { onPick: (t: string) => void }) {
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {EXAMPLES.map((e) => (
-          <button key={e.text} onClick={() => onPick(e.text)} className="card flex gap-3 p-3 text-left text-sm text-[#d4d5ef] transition hover:border-accent/60">
+          <button key={e.text} onClick={() => onPick(e.text)} data-tilt="5" className="card flex gap-3 p-3 text-left text-sm text-[#d4d5ef] hover:border-accent/60">
             <span className="text-lg">{e.icon}</span>
             <span>{e.text}</span>
           </button>
