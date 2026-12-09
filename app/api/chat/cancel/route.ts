@@ -1,5 +1,6 @@
 import { STALE_AFTER_MS } from "@/lib/live";
 import { db } from "@/lib/supabase";
+import { accessResponse, canAccessConversation, getWorkspace } from "@/lib/workspace";
 
 export const runtime = "nodejs";
 
@@ -12,9 +13,14 @@ export async function POST(request: Request) {
   if (!Number.isInteger(id) || id <= 0) return Response.json({ error: "messageId lipsă" }, { status: 400 });
 
   const supabase = db();
-  const { data, error } = await supabase.from("messages").select("metadata").eq("id", id).eq("role", "assistant").maybeSingle();
+  const { data, error } = await supabase.from("messages").select("metadata, conversation_id").eq("id", id).eq("role", "assistant").maybeSingle();
   if (error) return Response.json({ error: error.message }, { status: 500 });
   if (!data) return Response.json({ error: "Mesajul nu există" }, { status: 404 });
+  try {
+    if (!(await canAccessConversation(await getWorkspace(), data.conversation_id as string))) return Response.json({ error: "Mesajul nu există" }, { status: 404 });
+  } catch (err) {
+    return accessResponse(err) ?? Response.json({ error: String(err) }, { status: 500 });
+  }
   const metadata = (data.metadata ?? {}) as Record<string, unknown>;
   if (metadata.status !== "running") return Response.json({ ok: true, status: metadata.status ?? null });
 

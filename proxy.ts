@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, authEnabled, verifySessionToken } from "@/lib/auth";
+import { OWNER, SESSION_COOKIE, authEnabled, guestMayCall, verifySessionToken } from "@/lib/auth";
 
 export async function proxy(request: NextRequest) {
   if (!authEnabled()) {
@@ -9,8 +9,11 @@ export async function proxy(request: NextRequest) {
     }
     return NextResponse.next();
   }
-  const ok = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
-  if (ok) return NextResponse.next();
+  const user = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  if (user && user !== OWNER && !guestMayCall(request.method, request.nextUrl.pathname)) {
+    return NextResponse.json({ error: "Contul de test nu are acces la această acțiune." }, { status: 403 });
+  }
+  if (user) return NextResponse.next();
   if (request.nextUrl.pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Neautentificat" }, { status: 401 });
   }

@@ -87,6 +87,8 @@ function schema(s: z.ZodType): Anthropic.Beta.BetaTool.InputSchema {
 // Contextul rundei curente: afacerea conversației (null = general).
 export interface ToolContext {
   businessId: string | null;
+  // Spațiu de test: totul se salvează în spațiul lui, nimic „general”.
+  strict?: boolean;
 }
 
 interface ToolDef {
@@ -245,7 +247,7 @@ const defs: ToolDef[] = [
         // lecție marcate așa ar apărea greșit în „Acțiuni de deblocat”.
         open: i.in_asteptare && (i.tip === "decizie" || i.tip === "experiment"),
         dueDate: i.data_revizuire ?? null,
-        businessId: i.general ? null : ctx.businessId,
+        businessId: i.general && !ctx.strict ? null : ctx.businessId,
       });
       const note =
         r.action === "creat"

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { getIdentity } from "@/lib/identity";
+import { getIdentity, type Identity } from "@/lib/identity";
+import { OWNER, guestAccounts } from "@/lib/auth";
+import { currentUser } from "@/lib/workspace";
 import { IdentityProvider } from "@/components/IdentityProvider";
 import { BusinessProvider } from "@/components/BusinessProvider";
 import { CursorFx } from "@/components/CursorFx";
@@ -18,11 +20,21 @@ export function generateMetadata(): Metadata {
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b0f17" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Contul de test își vede numele lui, nu pe al proprietarului.
+async function identity(): Promise<Identity> {
+  const base = getIdentity();
+  const user = await currentUser().catch(() => null);
+  if (!user || user === OWNER) return base;
+  const guest = guestAccounts().find((g) => g.slug === user);
+  return guest ? { ...base, userName: guest.name, guest: true } : base;
+}
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const id = await identity();
   return (
     <html lang="ro">
       <body className="font-sans antialiased">
-        <IdentityProvider value={getIdentity()}>
+        <IdentityProvider value={id}>
           <BusinessProvider>{children}</BusinessProvider>
         </IdentityProvider>
         <CursorFx />

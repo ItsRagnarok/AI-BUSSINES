@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+interface GuestCredits {
+  guest: true;
+  spent: number;
+  budget: number;
+}
+
 interface Credits {
   today: number;
   month: number;
@@ -20,6 +26,7 @@ const usd = (v: number) => `$${v < 10 ? v.toFixed(2) : v.toFixed(1)}`;
 // Console, iar aici se scade ce a consumat aplicația de atunci.
 export function CreditsCard({ refresh }: { refresh?: unknown }) {
   const [credits, setCredits] = useState<Credits | null>(null);
+  const [guest, setGuest] = useState<GuestCredits | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -29,7 +36,8 @@ export function CreditsCard({ refresh }: { refresh?: unknown }) {
     if (!res.ok) setError(json?.error ?? res.statusText);
     else {
       setError(null);
-      setCredits(json);
+      if (json?.guest) setGuest(json);
+      else setCredits(json);
     }
   }, []);
 
@@ -55,6 +63,23 @@ export function CreditsCard({ refresh }: { refresh?: unknown }) {
       return;
     }
     load();
+  }
+
+  if (guest) {
+    const left = Math.max(0, guest.budget - guest.spent);
+    const pct = Math.min(100, (guest.spent / guest.budget) * 100);
+    return (
+      <section className="card p-4">
+        <h3 className="mb-3 text-base font-semibold">Limita contului de test</h3>
+        <div className="text-2xl font-semibold text-white">{usd(left)}</div>
+        <div className="text-[11px] text-muted">
+          rămași din {usd(guest.budget)} · folosiți {usd(guest.spent)}
+        </div>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink/60">
+          <div className="h-full bg-white/70" style={{ width: `${pct}%` }} />
+        </div>
+      </section>
+    );
   }
 
   const c = credits;

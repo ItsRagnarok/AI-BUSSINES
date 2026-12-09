@@ -1,6 +1,6 @@
 import { config } from "@/lib/config";
 import { embeddingsEnabled } from "@/lib/embeddings";
-import { isUuid } from "@/lib/businesses";
+import { accessResponse, conversationFilter, getWorkspace, memoryFilter, scopeFor } from "@/lib/workspace";
 import { db } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -16,8 +16,16 @@ function modelLabel(id: string): string {
 // ?business=<id> → acțiunile și obiectivele generale plus cele ale afacerii.
 export async function GET(request: Request) {
   const supabase = db();
-  const business = new URL(request.url).searchParams.get("business");
-  const scope = isUuid(business) ? `business_id.is.null,business_id.eq.${business}` : null;
+  let scope: string | null;
+  let convScope: string | null;
+  try {
+    const s = scopeFor(await getWorkspace(), new URL(request.url).searchParams.get("business"));
+    scope = memoryFilter(s);
+    convScope = s.businessId ? null : conversationFilter(s);
+    if (s.strict) convScope = conversationFilter(s);
+  } catch (err) {
+    return accessResponse(err) ?? Response.json({ error: String(err) }, { status: 500 });
+  }
   const [docs, open, goals, conversations, memoriesCount, sourcesCount] = await Promise.all([
     supabase.from("documents").select("specialist, chunk_count, layer"),
     (() => {
@@ -33,8 +41,14 @@ export async function GET(request: Request) {
       const q = supabase.from("memories").select("id, title, due_date").eq("kind", "obiectiv").eq("status", "deschis");
       return (scope ? q.or(scope) : q).order("created_at", { ascending: false }).limit(3);
     })(),
-    supabase.from("conversations").select("id", { count: "exact", head: true }),
-    supabase.from("memories").select("id", { count: "exact", head: true }),
+    (() => {
+      const q = supabase.from("conversations").select("id", { count: "exact", head: true });
+      return convScope ? q.or(convScope) : q;
+    })(),
+    (() => {
+      const q = supabase.from("memories").select("id", { count: "exact", head: true });
+      return scope ? q.or(scope) : q;
+    })(),
     supabase.from("sources").select("key", { count: "exact", head: true }),
   ]);
   const firstError = [docs, open, goals, conversations, memoriesCount, sourcesCount].find((r) => r.error)?.error;

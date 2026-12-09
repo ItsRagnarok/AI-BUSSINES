@@ -30,8 +30,18 @@ export interface MemoryItem {
 
 // Memoriile generale (fără afacere) plus cele ale afacerii alese.
 // Fără afacere aleasă: toate.
-function inScope(m: MemoryItem, businessId: string | null): boolean {
-  return !businessId || !m.business_id || m.business_id === businessId;
+// Ce memorii intră în context. Un spațiu de test (strict) vede doar memoriile
+// lui; altfel: generalele plus cele ale afacerii, fără spațiile de test.
+export interface MemoryScope {
+  businessId: string | null;
+  strict?: boolean;
+  exclude?: string[];
+}
+
+function inScope(m: MemoryItem, scope: MemoryScope): boolean {
+  if (scope.strict) return m.business_id === scope.businessId;
+  if (m.business_id && scope.exclude?.includes(m.business_id)) return false;
+  return !scope.businessId || !m.business_id || m.business_id === scope.businessId;
 }
 
 // Caută în bibliotecă cu mai multe interogări (rescrise de router), apoi
@@ -87,42 +97,47 @@ async function attachCitations(chunks: RetrievedChunk[]): Promise<void> {
 
 // Memoria de bază, mereu inclusă: profil, obiective, decizii/experimente
 // deschise, elemente fixate și cele mai recente înregistrări.
-export async function loadCoreMemory(businessId: string | null = null): Promise<MemoryItem[]> {
+export async function loadCoreMemory(scope: MemoryScope = { businessId: null }): Promise<MemoryItem[]> {
   const supabase = db();
   const fields = "id, kind, title, content, status, due_date, pinned, business_id, created_at";
+  // Spațiul de test: citim direct memoriile lui, ca să nu fie împinse afară de altele.
+  const own = () => {
+    const q = supabase.from("memories").select(fields);
+    return scope.strict && scope.businessId ? q.eq("business_id", scope.businessId) : q;
+  };
   const [core, recent] = await Promise.all([
-    supabase
-      .from("memories")
-      .select(fields)
+    own()
       .or("kind.eq.profil,kind.eq.obiectiv,status.eq.deschis,pinned.eq.true")
       .order("created_at", { ascending: false })
       .limit(100),
-    supabase.from("memories").select(fields).order("created_at", { ascending: false }).limit(40),
+    own().order("created_at", { ascending: false }).limit(40),
   ]);
   if (core.error) throw core.error;
   if (recent.error) throw recent.error;
   const map = new Map<string, MemoryItem>();
-  for (const m of (core.data ?? []) as MemoryItem[]) if (inScope(m, businessId)) map.set(m.id, m);
+  for (const m of (core.data ?? []) as MemoryItem[]) if (inScope(m, scope)) map.set(m.id, m);
   let added = 0;
   for (const m of (recent.data ?? []) as MemoryItem[]) {
-    if (added >= 12 || map.has(m.id) || !inScope(m, businessId)) continue;
+    if (added >= 12 || map.has(m.id) || !inScope(m, scope)) continue;
     map.set(m.id, m);
     added++;
   }
   return [...map.values()];
 }
 
-export async function searchMemories(queries: string[], limit = 6, businessId: string | null = null): Promise<MemoryItem[]> {
+export async function searchMemories(queries: string[], limit = 6, scope: MemoryScope = { businessId: null }): Promise<MemoryItem[]> {
   const supabase = db();
+  // Cerem mai multe, pentru că filtrul de spațiu se aplică după căutare.
+  const count = scope.strict || scope.exclude?.length ? limit * 3 : limit;
   const lists = await Promise.all(
     queries.map(async (q) => {
-      const { data, error } = await supabase.rpc("match_memories", { query_text: q, match_count: limit, filter_business: businessId });
+      const { data, error } = await supabase.rpc("match_memories", { query_text: q, match_count: count, filter_business: scope.businessId });
       if (error) throw error;
       return (data ?? []) as MemoryItem[];
     }),
   );
   const map = new Map<string, MemoryItem>();
-  for (const list of lists) for (const m of list) map.set(m.id, m);
+  for (const list of lists) for (const m of list) if (inScope(m, scope)) map.set(m.id, m);
   return [...map.values()].slice(0, limit);
 }
 

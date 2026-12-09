@@ -19,7 +19,7 @@ export interface Business {
   name: string;
   url: string | null;
   role: string | null;
-  kind: "proprie" | "client";
+  kind: "proprie" | "client" | "test";
 }
 
 export interface CitationRef {
@@ -61,6 +61,14 @@ export type ChatEvent =
   | { type: "error"; message: string }
   | { type: "stopped" };
 
+// Nota dată unui răspuns (👍 / 👎 și comentariu).
+export interface Feedback {
+  rating: 1 | -1 | null;
+  comment?: string;
+  by?: string;
+  at?: string;
+}
+
 // Starea unui răspuns salvat: „running” cât timp serverul încă lucrează la el.
 export type MessageStatus = "running" | "done" | "error" | "stopped";
 
@@ -83,6 +91,7 @@ export interface StoredMessage {
     live?: Live;
     error?: string;
     cancel?: boolean;
+    feedback?: Feedback;
   };
   created_at: string;
 }

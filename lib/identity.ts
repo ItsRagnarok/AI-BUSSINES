@@ -13,6 +13,8 @@ function env(...names: string[]): string {
 export interface Identity {
   appName: string;
   userName: string;
+  // Cont de test (GUEST_ACCOUNTS): vede doar spațiul lui.
+  guest?: boolean;
 }
 
 export function getIdentity(): Identity {

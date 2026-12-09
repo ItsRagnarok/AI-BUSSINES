@@ -30,6 +30,9 @@ export function describeBusiness(b: Business): string {
 
 // Instrucțiunea pentru model: la un client, utilizatorul e furnizorul, nu proprietarul.
 export function businessDirective(b: Business): string {
+  if (b.kind === "test") {
+    return `Utilizatorul acestei conversații folosește un cont de test (${b.name}). NU e proprietarul aplicației: nu ai și nu folosi nicio informație despre proprietar sau afacerile lui. Răspunde pentru afacerea pe care o descrie utilizatorul în conversație. Dacă îți lipsesc date esențiale (ce vinde, cui, la ce preț, cifre), întreabă-l sau fă ipoteze explicite. Ce salvezi în memorie rămâne în acest spațiu de test.`;
+  }
   if (b.kind === "client") {
     return `Conversația e despre ${describeBusiness(b)} ${b.name} e un CLIENT al utilizatorului, nu afacerea lui: utilizatorul îi livrează servicii. Sfătuiește-l ca furnizor: cum livrează rezultate măsurabile pentru client, cum le arată și le raportează, cum prețuiește și extinde colaborarea (abonament, servicii noi), cum păstrează clientul și cum folosește proiectul ca referință pentru alți clienți. Când recomanzi ceva pentru afacerea clientului (ex. SEO, conversie), formulează-l ca propunere pe care utilizatorul o face clientului. Nu presupune că utilizatorul încasează vânzările clientului sau decide în locul lui. Ce salvezi în memorie aparține acestui client, în afară de ce e despre utilizator în general.`;
   }

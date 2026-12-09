@@ -1,4 +1,5 @@
 import { db } from "@/lib/supabase";
+import { accessResponse, getWorkspace, guestSpend } from "@/lib/workspace";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,13 @@ interface Balance {
 }
 
 export async function GET() {
+  // Un cont de test vede doar cât a consumat el din limita lui.
+  try {
+    const ws = await getWorkspace();
+    if (ws.guest) return Response.json({ guest: true, ...(await guestSpend(ws)) });
+  } catch (err) {
+    return accessResponse(err) ?? Response.json({ error: String(err) }, { status: 500 });
+  }
   const supabase = db();
   const { data: setting, error: setErr } = await supabase.from("app_settings").select("value").eq("key", KEY).maybeSingle();
   if (setErr) return Response.json({ error: setErr.message }, { status: 500 });
@@ -38,6 +46,11 @@ export async function GET() {
 
 // { amount: number } setează soldul de acum; { amount: null } îl șterge.
 export async function POST(request: Request) {
+  try {
+    if ((await getWorkspace()).guest) return Response.json({ error: "Doar proprietarul setează soldul." }, { status: 403 });
+  } catch (err) {
+    return accessResponse(err) ?? Response.json({ error: String(err) }, { status: 500 });
+  }
   const body = (await request.json().catch(() => null)) as { amount?: unknown } | null;
   const supabase = db();
   if (body?.amount === null) {

@@ -12,6 +12,7 @@ import { UsageTracker } from "@/lib/usage";
 import { ChatProgress } from "@/lib/chat-progress";
 import { STALE_AFTER_MS } from "@/lib/live";
 import { after } from "next/server";
+import { accessResponse, canAccessConversation, getWorkspace, guestSpend, scopeFor, type Scope } from "@/lib/workspace";
 import type { Business, ChatEvent, ChatRequest, SourceRef, WebSourceRef } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -35,10 +36,23 @@ export async function POST(request: Request) {
   let conversationId = body?.conversationId ?? null;
   let isNew = false;
   let business: Business | null = null;
+  let scope: Scope;
   try {
+    const ws = await getWorkspace();
+    if (ws.guest) {
+      // Contul de test are o limită de cost, ca testarea să nu consume creditele fără control.
+      const { spent, budget } = await guestSpend(ws);
+      if (spent >= budget) {
+        return Response.json({ error: `Contul de test a atins limita de ${budget} $. Cere-i proprietarului să o mărească.` }, { status: 402 });
+      }
+      if (conversationId && !(await canAccessConversation(ws, conversationId))) {
+        return Response.json({ error: "Conversația nu există" }, { status: 404 });
+      }
+    }
     if (!conversationId) {
       // Conversație nouă: aparține afacerii alese acum în aplicație (sau niciuneia).
-      business = await getBusiness(body?.businessId);
+      // Un cont de test lucrează mereu în spațiul lui.
+      business = ws.guest ? ws.home : await getBusiness(body?.businessId);
       const { data, error } = await supabase.from("conversations").insert({ business_id: business?.id ?? null }).select("id").single();
       if (error) throw new Error(error.message);
       conversationId = data.id as string;
@@ -50,7 +64,10 @@ export async function POST(request: Request) {
       if (!data) return Response.json({ error: "Conversația nu există" }, { status: 404 });
       business = await getBusiness(data.business_id as string | null);
     }
+    scope = scopeFor(ws, business?.id ?? null);
   } catch (err) {
+    const denied = accessResponse(err);
+    if (denied) return denied;
     return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 
@@ -111,7 +128,7 @@ export async function POST(request: Request) {
     progress.start();
     emit({ type: "start", conversationId: conversationId!, messageId: assistantId });
     try {
-      await handleChat({ message, body: body!, conversationId: conversationId!, isNew, business, history, emit, signal: abort.signal, tracker, progress });
+      await handleChat({ message, body: body!, conversationId: conversationId!, isNew, business, scope, history, emit, signal: abort.signal, tracker, progress });
     } catch (err) {
       const stopped = abort.signal.aborted;
       if (!stopped) console.error(err);
@@ -168,6 +185,7 @@ interface HandleArgs {
   conversationId: string;
   isNew: boolean;
   business: Business | null;
+  scope: Scope;
   history: HistoryRow[];
   emit: (e: ChatEvent) => void;
   signal: AbortSignal;
@@ -175,7 +193,7 @@ interface HandleArgs {
   progress: ChatProgress;
 }
 
-async function handleChat({ message, body, conversationId, isNew, business, history, emit, signal, tracker, progress }: HandleArgs) {
+async function handleChat({ message, body, conversationId, isNew, business, scope, history, emit, signal, tracker, progress }: HandleArgs) {
   const supabase = db();
   const client = anthropic();
 
@@ -214,8 +232,8 @@ async function handleChat({ message, body, conversationId, isNew, business, hist
   const businessId = business?.id ?? null;
   const [chunks, coreMemory, relatedMemory, businesses] = await Promise.all([
     searchLibrary(route.search_queries, board ? null : specialists, 10),
-    loadCoreMemory(businessId),
-    searchMemories(route.search_queries, 6, businessId),
+    loadCoreMemory(scope),
+    searchMemories(route.search_queries, 6, scope),
     listBusinesses(),
   ]);
   const businessNames = new Map(businesses.map((b) => [b.id, b.kind === "client" ? `client: ${b.name}` : `proiect propriu: ${b.name}`]));
@@ -365,7 +383,7 @@ async function handleChat({ message, body, conversationId, isNew, business, hist
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
     for (const use of toolUses) {
       toolsUsed.push(use.name);
-      const result = await runTool(use.name, use.input, { businessId });
+      const result = await runTool(use.name, use.input, { businessId, strict: scope.strict });
       results.push({ type: "tool_result", tool_use_id: use.id, content: result.content, is_error: result.isError });
       emit({ type: "tool_result", name: use.name, label: TOOL_LABELS[use.name] ?? use.name, ok: !result.isError });
     }

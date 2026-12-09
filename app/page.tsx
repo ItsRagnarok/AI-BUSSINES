@@ -12,10 +12,12 @@ import { newLive, type Live } from "@/components/LiveActivity";
 import { STALE_AFTER_MS, applyLive } from "@/lib/live";
 import { Shell } from "@/components/Shell";
 import { useOverview } from "@/components/useOverview";
-import { SPECIALIST_META, type ChatEvent, type ResearchMode, type SourceRef, type StoredMessage, type UsageSummary, type WebSourceRef } from "@/lib/types";
+import { SPECIALIST_META, type ChatEvent, type Feedback, type ResearchMode, type SourceRef, type StoredMessage, type UsageSummary, type WebSourceRef } from "@/lib/types";
 
 interface UiMessage {
   key: string;
+  id?: number;
+  feedback?: Feedback;
   role: "user" | "assistant";
   content: string;
   specialists?: string[];
@@ -79,6 +81,8 @@ function toUi(m: StoredMessage): UiMessage {
   const live = m.metadata?.live;
   return {
     key: String(m.id),
+    id: m.id,
+    feedback: m.metadata?.feedback,
     role: m.role,
     content: m.content,
     specialists: m.metadata?.specialists,
@@ -309,6 +313,7 @@ function ChatPage() {
     switch (e.type) {
       case "start":
         runningRef.current = e.messageId;
+        updateLast((m) => ({ ...m, id: e.messageId }));
         if (!conversationId) {
           justCreated.current = e.conversationId;
           conversationRef.current = e.conversationId;
@@ -663,6 +668,8 @@ function AssistantMessage({ m, showFollowUps, onFollowUp }: { m: UiMessage; show
 
           {m.usage && !m.streaming && <UsageLine usage={m.usage} web={m.web} />}
 
+          {!m.streaming && m.id !== undefined && m.content && <FeedbackBar id={m.id} initial={m.feedback} />}
+
           {((m.sources && m.sources.length > 0) || (m.webSources && m.webSources.length > 0)) && !m.streaming && (
             <details className="text-xs text-muted">
               <summary className="cursor-pointer select-none">
@@ -741,6 +748,49 @@ function UsageLine({ usage, web }: { usage: UsageSummary; web?: boolean }) {
     <div className="text-[11px] text-muted/80" title={`Modele: ${usage.models.join(", ")}`}>
       Cost ≈ {usd(usage.total_usd)} · {fmtTokens(input)} intrare / {fmtTokens(usage.output_tokens)} ieșire
       {usage.web_searches > 0 ? ` · ${usage.web_searches} căutări web` : web ? " · web pornit, nicio căutare făcută" : ""} · {stages}
+    </div>
+  );
+}
+
+// Nota pe răspuns: 👍 / 👎 și un comentariu scurt. Intră în evaluarea calității.
+function FeedbackBar({ id, initial }: { id: number; initial?: Feedback }) {
+  const [fb, setFb] = useState<Feedback | undefined>(initial);
+  const [saving, setSaving] = useState(false);
+
+  async function save(next: { rating: 1 | -1 | null; comment?: string }) {
+    setSaving(true);
+    const res = await fetch(`/api/messages/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) }).catch(() => null);
+    setSaving(false);
+    if (!res?.ok) return alert("Nu am putut salva nota.");
+    setFb((await res.json()).feedback ?? undefined);
+  }
+
+  function rate(r: 1 | -1) {
+    const rating = fb?.rating === r ? null : r;
+    void save({ rating, comment: fb?.comment });
+  }
+
+  function comment() {
+    const text = window.prompt("Ce a fost bine sau rău la acest răspuns? (ex. prea general, cifră greșită, script bun)", fb?.comment ?? "");
+    if (text === null) return;
+    void save({ rating: fb?.rating ?? null, comment: text });
+  }
+
+  const btn = (active: boolean) =>
+    `rounded-md border px-2 py-1 text-xs transition ${active ? "border-white/40 bg-white/10 text-white" : "border-line text-muted hover:text-white"}`;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+      <span>Cum a fost răspunsul?</span>
+      <button disabled={saving} onClick={() => rate(1)} className={btn(fb?.rating === 1)} aria-label="Răspuns bun">
+        👍
+      </button>
+      <button disabled={saving} onClick={() => rate(-1)} className={btn(fb?.rating === -1)} aria-label="Răspuns slab">
+        👎
+      </button>
+      <button disabled={saving} onClick={comment} className={btn(Boolean(fb?.comment))}>
+        {fb?.comment ? "Comentariu ✓" : "Comentariu"}
+      </button>
+      {fb?.comment && <span className="min-w-0 flex-1 truncate italic">„{fb.comment}”</span>}
     </div>
   );
 }

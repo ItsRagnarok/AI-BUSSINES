@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Business } from "@/lib/types";
+import { useIdentity } from "./IdentityProvider";
 
 // Afacerea aleasă în aplicație: separă conversațiile, memoria și acțiunile.
 // null = „Toate afacerile” (vedere generală).
@@ -48,8 +49,9 @@ export function BusinessProvider({ children }: { children: React.ReactNode }) {
     [load, select],
   );
 
-  // O afacere ștearsă între timp nu mai e validă.
-  const current = businesses.find((b) => b.id === currentId) ?? null;
+  // O afacere ștearsă între timp nu mai e validă. Contul de test lucrează mereu în spațiul lui.
+  const { guest } = useIdentity();
+  const current = guest ? (businesses[0] ?? null) : (businesses.find((b) => b.id === currentId) ?? null);
   return <Ctx.Provider value={{ businesses, current, select, add }}>{children}</Ctx.Provider>;
 }
 
@@ -59,8 +61,18 @@ export function useBusiness() {
 
 export function BusinessSwitcher() {
   const { businesses, current, select, add } = useBusiness();
-  const own = businesses.filter((b) => b.kind !== "client");
+  const { guest, userName } = useIdentity();
+  if (guest) {
+    return (
+      <div className="rounded-xl border border-line bg-panel-2 px-3 py-2 text-sm">
+        <div className="text-[11px] uppercase tracking-wider text-muted">Cont de test</div>
+        <div className="text-white">{userName}</div>
+      </div>
+    );
+  }
+  const own = businesses.filter((b) => b.kind === "proprie");
   const clients = businesses.filter((b) => b.kind === "client");
+  const tests = businesses.filter((b) => b.kind === "test");
   const option = (b: Business) => (
     <option key={b.id} value={b.id}>
       {b.name}
@@ -88,6 +100,7 @@ export function BusinessSwitcher() {
         <option value="">🌐 Tot (general)</option>
         {own.length > 0 && <optgroup label="Proiectele mele">{own.map(option)}</optgroup>}
         {clients.length > 0 && <optgroup label="Clienți">{clients.map(option)}</optgroup>}
+        {tests.length > 0 && <optgroup label="Conturi de test">{tests.map(option)}</optgroup>}
         <option value="__new">+ Adaugă client sau proiect…</option>
       </select>
     </label>
