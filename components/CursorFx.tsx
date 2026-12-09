@@ -3,16 +3,11 @@
 import { useEffect } from "react";
 
 // Interfața reacționează la cursor (fără niciun element care urmărește mouse-ul):
-//  • .card / .fx   – marginea se luminează în dreptul cursorului, chiar și când
-//                    ești doar aproape de card, plus o lumină discretă în interior
 //  • [data-tilt]   – cardul se înclină 3D spre cursor
 //  • [data-magnet] – butonul e „atras" ușor de cursor
 //  • --px / --py   – poziția globală (-1…1), folosită de paralaxa munților
 //  • click         – undă de lumină din punctul apăsat
 // Dezactivat pe touch și cu „prefers-reduced-motion".
-
-const GLOW = ".card, .fx";
-const NEAR = 260; // px în jurul cardului în care marginea începe să lumineze
 
 export function CursorFx() {
   useEffect(() => {
@@ -31,22 +26,6 @@ export function CursorFx() {
       raf = 0;
       root.style.setProperty("--px", ((x / window.innerWidth) * 2 - 1).toFixed(3));
       root.style.setProperty("--py", ((y / window.innerHeight) * 2 - 1).toFixed(3));
-
-      document.querySelectorAll<HTMLElement>(GLOW).forEach((el) => {
-        const r = el.getBoundingClientRect();
-        const near = x > r.left - NEAR && x < r.right + NEAR && y > r.top - NEAR && y < r.bottom + NEAR;
-        if (!near) {
-          if (el.dataset.fxNear) {
-            delete el.dataset.fxNear;
-            el.style.setProperty("--fx-o", "0");
-          }
-          return;
-        }
-        el.dataset.fxNear = "1";
-        el.style.setProperty("--mx", `${x - r.left}px`);
-        el.style.setProperty("--my", `${y - r.top}px`);
-        el.style.setProperty("--fx-o", "1");
-      });
 
       const hit = document.elementFromPoint(x, y) as HTMLElement | null;
 

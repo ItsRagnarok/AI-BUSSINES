@@ -78,40 +78,6 @@ body {
 /* ---------------------------------------------------------------------------
    Interacțiune cu cursorul (vezi components/CursorFx.tsx)
    --------------------------------------------------------------------------- */
-.fx-on .card,
-.fx-on .fx {
-  position: relative;
-  isolation: isolate;
-}
-/* marginea care se aprinde în dreptul cursorului */
-.fx-on .card::before,
-.fx-on .fx::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), rgba(176, 160, 255, 0.95), rgba(111, 92, 255, 0.35) 40%, transparent 70%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: var(--fx-o, 0);
-  transition: opacity 0.35s ease;
-  pointer-events: none;
-}
-/* lumina discretă din interior, sub conținut */
-.fx-on .card::after,
-.fx-on .fx::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), rgba(124, 104, 255, 0.13), transparent 70%);
-  opacity: var(--fx-o, 0);
-  transition: opacity 0.35s ease;
-  pointer-events: none;
-}
 .fx-on [data-tilt] {
   transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
   transition: transform 0.25s ease-out, border-color 0.2s, background-color 0.2s;
